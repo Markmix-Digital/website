@@ -1,0 +1,321 @@
+import { useEffect, useState } from 'preact/hooks';
+import type { ComponentType } from 'preact';
+import type { Session } from '@supabase/supabase-js';
+import { db } from './db';
+import { Login, SetPassword, MfaChallenge } from './Auth';
+import { Overview } from './Overview';
+import { publish } from './publish';
+import { siteUrl, sectionPath, sectionFromUrl } from './hosts';
+import { rejectOtherGitHub } from './github';
+import { confirmLeave } from './unsaved';
+import { useIdleSignOut } from './idle';
+import { logSignIn } from './security';
+import './admin.css';
+
+/** Load a dashboard section's code only when it's first opened (keeps the dashboard fast). */
+function lazy<P>(load: () => Promise<ComponentType<P>>) {
+  let cached: ComponentType<P> | null = null;
+  return function Lazy(props: P) {
+    const [C, setC] = useState<ComponentType<P> | null>(() => cached);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      if (!C) load().then((c) => { cached = c; setC(() => c); }).catch(() => setFailed(true));
+    }, []);
+    if (failed) return <p class="adm-msg error">This section couldn't load. Check your connection and reload the page.</p>;
+    return C ? <C {...(props as any)} /> : <p class="adm-muted">Loading…</p>;
+  };
+}
+
+const Leads = lazy<{ nav: Nav; focusId?: string }>(() => import('./Leads').then((m) => m.Leads));
+const Work = lazy<{ editId?: string }>(() => import('./Work').then((m) => m.Work));
+const Pages = lazy<{ editId?: string }>(() => import('./Pages').then((m) => m.Pages));
+const Account = lazy<{ email: string }>(() => import('./Account').then((m) => m.Account));
+const Media = lazy(() => import('./Media').then((m) => m.Media));
+type SettingsProps = { settingsKey: string; schemaName: string; intro?: string; viewHref?: string };
+const Settings = lazy<SettingsProps>(() => import('./SettingsSection').then((m) => m.SettingsSection));
+
+export type Section = 'overview' | 'leads' | 'home' | 'services' | 'work' | 'pricing' | 'process' | 'about' | 'faq' | 'contact' | 'pages' | 'site' | 'theme' | 'media' | 'account';
+/** editId opens one item: a project id, a page slug or a lead id. */
+export interface Nav { go: (s: Section, opts?: { editPostId?: string; editId?: string }) => void; refreshCounts: () => void }
+
+const SECTIONS: { id: Section; label: string; group?: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'leads', label: 'Leads' },
+  { id: 'home', label: 'Homepage', group: 'Website' },
+  { id: 'services', label: 'Services', group: 'Website' },
+  { id: 'work', label: 'Work', group: 'Website' },
+  { id: 'pricing', label: 'Pricing', group: 'Website' },
+  { id: 'process', label: 'How we work', group: 'Website' },
+  { id: 'about', label: 'About', group: 'Website' },
+  { id: 'faq', label: 'Questions', group: 'Website' },
+  { id: 'contact', label: 'Contact form', group: 'Website' },
+  { id: 'pages', label: 'Pages', group: 'Website' },
+  { id: 'site', label: 'Site & footer', group: 'Settings' },
+  { id: 'theme', label: 'Colours', group: 'Settings' },
+  { id: 'media', label: 'Media library', group: 'Settings' },
+  { id: 'account', label: 'Account', group: 'Settings' },
+];
+
+export default function AdminApp({ initial = 'overview' }: { initial?: Section }) {
+  const supabase = db();
+  const [session, setSession] = useState<Session | null>(null);
+  const [status, setStatus] = useState<'loading' | 'out' | 'denied' | 'in' | 'recovery' | 'mfa'>('loading');
+  const [section, setSection] = useState<Section>(() => (sectionFromUrl() as Section | null) ?? initial);
+  const [editPostId, setEditPostId] = useState<string | undefined>();
+  const [newLeads, setNewLeads] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [loginKey, setLoginKey] = useState(0); // remount the sign-in screen to show a new notice
+
+  async function checkAdmin(s: Session | null) {
+    setSession(s);
+    if (!s || !supabase) { setStatus('out'); return; }
+    if (await rejectOtherGitHub(s.user)) { setLoginKey((k) => k + 1); setStatus('out'); return; }
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+      // Signed in with your own GitHub account and the shortcut is on? GitHub counts as the second step.
+      const viaGitHub = aal.currentAuthenticationMethods?.some((m) => (typeof m === 'string' ? m : m.method) === 'oauth');
+      const allowed = viaGitHub && (await supabase.rpc('is_admin')).data === true;
+      if (!allowed) { setStatus('mfa'); return; }
+    }
+    const { data } = await supabase.from('admins').select('user_id').eq('user_id', s.user.id).maybeSingle();
+    setStatus(data ? 'in' : 'denied');
+  }
+
+  async function refreshCounts() {
+    if (!supabase) return;
+    const { count } = await supabase.from('mm_leads').select('id', { count: 'exact', head: true }).eq('status', 'new');
+    setNewLeads(count ?? 0);
+  }
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => checkAdmin(data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'PASSWORD_RECOVERY') { setSession(s); setStatus('recovery'); return; }
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'MFA_CHALLENGE_VERIFIED') checkAdmin(s);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => { if (status === 'in') refreshCounts(); }, [status, section]);
+
+  // Keep notification counts fresh while the dashboard is open and visible.
+  useEffect(() => {
+    if (status !== 'in') return;
+    const t = setInterval(() => { if (document.visibilityState === 'visible') refreshCounts(); }, 60_000);
+    const onShow = () => { if (document.visibilityState === 'visible') refreshCounts(); };
+    document.addEventListener('visibilitychange', onShow);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onShow); };
+  }, [status]);
+
+  // Log each new sign-in (the server emails you about new devices).
+  useEffect(() => { if (status === 'in' && session) logSignIn(session.access_token); }, [status]);
+
+  useEffect(() => { document.title = `${newLeads ? `(${newLeads}) ` : ''}${SECTIONS.find((s) => s.id === section)?.label ?? 'Dashboard'} — Markmix Digital`; }, [newLeads, section]);
+
+  const nav: Nav = {
+    go: (s, opts) => {
+      if (!confirmLeave()) return;
+      setEditPostId(opts?.editPostId ?? opts?.editId); setSection(s);
+      const url = sectionPath(s);
+      if (location.pathname !== url || location.hash) history[location.pathname === url ? 'replaceState' : 'pushState']({ section: s }, '', url);
+      setMenuOpen(false); window.scrollTo(0, 0);
+    },
+    refreshCounts,
+  };
+
+  // Once signed in, show the section's own address (e.g. /overview instead of / or #overview).
+  useEffect(() => {
+    if (status !== 'in') return;
+    const url = sectionPath(section);
+    if (location.pathname !== url || /^#[a-z_]*$/.test(location.hash)) history.replaceState({ section }, '', url + location.search);
+  }, [status]);
+
+  // Browser back / forward buttons move between sections.
+  useEffect(() => {
+    const onPop = () => {
+      const s = sectionFromUrl() as Section | null;
+      if (!s || s === section) return;
+      if (!confirmLeave()) { history.pushState({ section }, '', sectionPath(section)); return; }
+      setEditPostId(undefined); setSection(s); setMenuOpen(false);
+    };
+    addEventListener('popstate', onPop);
+    return () => removeEventListener('popstate', onPop);
+  }, [section]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    if (status !== 'in') return;
+    let gPressed = 0;
+    const GO: Record<string, Section> = { o: 'overview', l: 'leads', h: 'home', s: 'services', w: 'work', p: 'pricing', a: 'about', u: 'account' };
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable;
+      if (mod && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        const btn = [...document.querySelectorAll<HTMLButtonElement>('.adm-body [data-save]')].find((b) => b.offsetParent && !b.disabled);
+        btn?.click();
+        return;
+      }
+      if (e.key === 'Escape') { setHelpOpen(false); setMenuOpen(false); return; }
+      if (typing || mod || e.altKey) return;
+      if (e.key === '?') { e.preventDefault(); setHelpOpen((v) => !v); return; }
+      if (e.key === 'g') { gPressed = Date.now(); return; }
+      if (Date.now() - gPressed < 1200 && GO[e.key]) { e.preventDefault(); gPressed = 0; nav.go(GO[e.key]); }
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [status]);
+
+
+  if (!supabase) return <NotConfigured />;
+  if (status === 'loading') return <div class="adm-center"><p class="adm-muted">Loading…</p></div>;
+  if (status === 'recovery') return <SetPassword onDone={() => checkAdmin(session)} />;
+  if (status === 'out') return <Login key={loginKey} />;
+  if (status === 'mfa') return <MfaChallenge email={session?.user.email} onDone={() => supabase.auth.getSession().then(({ data }) => checkAdmin(data.session))} />;
+  if (status === 'denied') {
+    return (
+      <div class="adm-center">
+        <div class="adm-card adm-narrow">
+          <h1>No access</h1>
+          <p class="adm-muted">You're signed in as <strong>{session?.user.email}</strong>, but this account isn't an admin. Add it to the <code>admins</code> table in Supabase (see SETUP.md).</p>
+          <button class="adm-btn" onClick={() => supabase.auth.signOut()}>Sign out</button>
+        </div>
+      </div>
+    );
+  }
+
+  const badge = (id: Section) => (id === 'leads' ? newLeads : 0);
+
+  return (
+    <div class="adm" data-menu={menuOpen ? 'open' : 'closed'}>
+      <IdleGuard minutes={Number(session?.user.user_metadata?.idle_minutes ?? 60)} />
+      {menuOpen && <div class="adm-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
+      <aside class="adm-side" aria-label="Dashboard">
+        <a class="adm-brand" href={siteUrl("/")}><span class="brand-mark" aria-hidden="true">M</span> Markmix <em>Digital</em></a>
+        <nav>
+          <ul>
+            {SECTIONS.map((s, i) => (
+              <li key={s.id}>
+                {s.group && s.group !== SECTIONS[i - 1]?.group && <span class="adm-nav-group">{s.group}</span>}
+                <button class={section === s.id ? 'active' : ''} aria-current={section === s.id ? 'page' : undefined} onClick={() => nav.go(s.id)}>
+                  {s.label}
+                  {badge(s.id) > 0 && <span class="adm-badge" aria-label={`${badge(s.id)} new`}>{badge(s.id)}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div class="adm-side-foot">
+          <span class="adm-muted adm-small" title={session?.user.email}>{session?.user.email}</span>
+          <a class="adm-link" href={siteUrl("/")} target="_blank" rel="noopener">View site ↗</a>
+          <button class="adm-link" onClick={() => supabase.auth.signOut()}>Sign out</button>
+        </div>
+      </aside>
+      <div class="adm-main">
+        <header class="adm-top">
+          <button class="adm-menu" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>☰</button>
+          <h1>{SECTIONS.find((s) => s.id === section)?.label}</h1>
+          <PublishButton />
+          <button class="icon-btn" data-theme-toggle aria-label="Toggle light/dark mode" onClick={toggleTheme}>◐</button>
+        </header>
+        <div class="adm-body">
+          {section === 'overview' && <Overview nav={nav} />}
+          {section === 'leads' && <Leads nav={nav} focusId={editPostId} />}
+          {section === 'home' && <Settings key="home" settingsKey="home" schemaName="homeSchema" viewHref="/" intro="The homepage: headline, buttons, numbers and which sections show." />}
+          {section === 'services' && <Settings key="services" settingsKey="services" schemaName="servicesSchema" viewHref="/services" intro="Your services: shown on the homepage and on /services." />}
+          {section === 'work' && <SubTabs tabs={[['Projects', <Work editId={editPostId} />], ['Work page text', <Settings key="wp" settingsKey="work_page" schemaName="workPageSchema" viewHref="/work" intro="The heading and intro on /work." />]]} />}
+          {section === 'pricing' && <Settings key="pricing" settingsKey="pricing" schemaName="pricingSchema" viewHref="/pricing" intro="Packages and prices. Leave a price blank to show “Custom quote”." />}
+          {section === 'process' && <Settings key="process" settingsKey="process" schemaName="processSchema" viewHref="/services" intro="The steps clients go through with you." />}
+          {section === 'about' && <Settings key="about" settingsKey="about" schemaName="aboutSchema" viewHref="/about" intro="Your story, the founder and your values." />}
+          {section === 'faq' && <Settings key="faq" settingsKey="faq" schemaName="faqSchema" viewHref="/pricing" intro="Questions and answers (homepage and pricing page)." />}
+          {section === 'contact' && <Settings key="contact" settingsKey="contact" schemaName="contactSchema" viewHref="/contact" intro="The quote form: choices, thank-you message and the automatic reply email." />}
+          {section === 'pages' && <Pages editId={editPostId} />}
+          {section === 'site' && <Settings key="site" settingsKey="site" schemaName="siteSchema" intro="Name, menu, contact details, footer, social links and search engines." />}
+          {section === 'theme' && <Settings key="theme" settingsKey="theme" schemaName="themeSchema" viewHref="/" intro="Site colours for dark and light mode. Leave a colour blank to keep the original." />}
+          {section === 'media' && <Media />}
+          {section === 'account' && <Account email={session?.user.email ?? ''} />}
+        </div>
+      </div>
+      {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} />}
+    </div>
+  );
+}
+
+function IdleGuard({ minutes }: { minutes: number }) {
+  const { left, stay } = useIdleSignOut(minutes);
+  if (left === null) return null;
+  return (
+    <div class="adm-overlay">
+      <div class="adm-card adm-narrow" role="alertdialog" aria-modal="true" aria-labelledby="idle-h">
+        <h2 id="idle-h">Still there?</h2>
+        <p class="adm-muted">You'll be signed out in <strong>{left}</strong> second{left === 1 ? '' : 's'} because the dashboard hasn't been used for a while. Unsaved edits stay on this device.</p>
+        <button class="adm-btn primary" onClick={stay} autoFocus>Stay signed in</button>
+      </div>
+    </div>
+  );
+}
+
+function ShortcutsHelp({ onClose }: { onClose: () => void }) {
+  const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
+  const rows: [string, string][] = [
+    [`${mod} S`, 'Save what you are editing'],
+    ['?', 'Show this list'],
+    ['Esc', 'Close a popup or the menu'],
+    ['g then o', 'Overview'], ['g then l', 'Leads'], ['g then h', 'Homepage'], ['g then s', 'Services'], ['g then w', 'Work'],
+    ['g then p', 'Pricing'], ['g then a', 'About'], ['g then u', 'Account'],
+  ];
+  return (
+    <div class="adm-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div class="adm-card adm-narrow" role="dialog" aria-modal="true" aria-labelledby="keys-h">
+        <h2 id="keys-h">Keyboard shortcuts</h2>
+        <table class="adm-keys"><tbody>{rows.map(([k, v]) => <tr><td><kbd>{k}</kbd></td><td>{v}</td></tr>)}</tbody></table>
+        <button class="adm-btn" onClick={onClose} autoFocus>Close</button>
+      </div>
+    </div>
+  );
+}
+
+function SubTabs({ tabs }: { tabs: [string, preact.JSX.Element][] }) {
+  const [i, setI] = useState(0);
+  return (
+    <>
+      <div class="adm-subtabs" role="tablist">
+        {tabs.map(([label], idx) => <button role="tab" aria-selected={i === idx} onClick={() => setI(idx)}>{label}</button>)}
+      </div>
+      {tabs[i][1]}
+    </>
+  );
+}
+
+function PublishButton() {
+  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
+  const [title, setTitle] = useState('Refresh every page on the live site now');
+  return (
+    <button class="adm-btn" disabled={state === 'busy'} title={title} onClick={async () => {
+      setState('busy');
+      const m = await publish();
+      setTitle(m); setState('done');
+      setTimeout(() => setState('idle'), 2500);
+    }}>{state === 'busy' ? 'Publishing…' : state === 'done' ? 'Published ✓' : <>Publish<span class="adm-hide-sm">&nbsp;now</span></>}</button>
+  );
+}
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('mm-theme', next); } catch { /* ignore */ }
+}
+
+function NotConfigured() {
+  return (
+    <div class="adm-center">
+      <div class="adm-card adm-narrow">
+        <h1>Connect the database</h1>
+        <p class="adm-muted">The dashboard needs Supabase. Add <code>PUBLIC_SUPABASE_URL</code> and <code>PUBLIC_SUPABASE_ANON_KEY</code> to your environment variables, then redeploy. Step-by-step instructions are in <code>SETUP.md</code>.</p>
+        <a class="adm-btn" href={siteUrl("/")}>Back to site</a>
+      </div>
+    </div>
+  );
+}

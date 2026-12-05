@@ -1,0 +1,37 @@
+---
+import type { Service } from '../../content/defaults';
+interface Props { items: Service[]; currency?: string; detailed?: boolean }
+const { items, currency = '', detailed = false } = Astro.props;
+---
+<div class:list={['services', { detailed }]}>
+  {items.map((s) => (
+    <article class="service" id={s.slug} data-reveal>
+      <span class="service-icon" aria-hidden="true">{s.icon || '◆'}</span>
+      <p class="kicker">{s.tagline}</p>
+      <h3>{detailed ? s.title : <a href={`/services#${s.slug}`}>{s.title}</a>}</h3>
+      <p class="text">{s.text}</p>
+      {s.bullets.length > 0 && <ul>{s.bullets.map((b) => <li>{b}</li>)}</ul>}
+      {s.from && <p class="from">From <strong>{currency} {s.from}</strong></p>}
+      {detailed && <a class="btn btn-ghost btn-sm" href={`/contact?type=${encodeURIComponent(s.title)}`}>Ask about {s.title.toLowerCase()} →</a>}
+    </article>
+  ))}
+</div>
+<style>
+  .services { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  .service { position: relative; display: flex; flex-direction: column; gap: .55rem; padding: 1.5rem; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); transition: border-color .2s, transform .25s var(--ease); }
+  .service:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); transform: translateY(-3px); }
+  .service-icon { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 1.2rem; margin-bottom: .4rem; }
+  .kicker { font-size: .68rem; }
+  h3 { font-size: 1.3rem; }
+  h3 a { text-decoration: none; }
+  h3 a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .text { color: var(--muted); font-size: .95rem; }
+  ul { list-style: none; display: grid; gap: .35rem; margin-top: .3rem; font-size: .9rem; }
+  li::before { content: '✓'; color: var(--accent); margin-right: .55rem; font-weight: 700; }
+  .from { margin-top: auto; padding-top: .6rem; font-size: .9rem; color: var(--muted); }
+  .from strong { color: var(--text-strong); }
+  .detailed .btn { align-self: flex-start; margin-top: auto; position: relative; z-index: 1; }
+  .detailed .service { padding: 1.75rem; }
+  @media (max-width: 960px) { .services { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .services { grid-template-columns: minmax(0, 1fr); } }
+</style>

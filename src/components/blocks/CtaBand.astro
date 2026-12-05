@@ -1,0 +1,27 @@
+---
+import type { Link } from '../../content/defaults';
+interface Props { title: string; text?: string; button: Link; whatsapp?: string }
+const { title, text, button, whatsapp } = Astro.props;
+const wa = whatsapp ? `https://wa.me/${whatsapp.replace(/\D/g, '')}` : '';
+---
+<section class="section wrap">
+  <div class="band" data-reveal>
+    <div>
+      <h2>{title}</h2>
+      {text && <p>{text}</p>}
+    </div>
+    <div class="actions">
+      <a class="btn btn-primary" href={button.href}>{button.label}</a>
+      {wa && <a class="btn btn-ghost" href={wa} rel="noopener">Chat on WhatsApp</a>}
+    </div>
+  </div>
+</section>
+<style>
+  .band { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; padding: clamp(2rem, 5vw, 3.5rem); border-radius: calc(var(--radius) + 8px); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+    background: radial-gradient(90% 140% at 100% 0%, var(--accent-soft), transparent 60%), radial-gradient(60% 120% at 0% 100%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%), var(--surface); }
+  .band > div:first-child { flex: 1 1 26rem; }
+  h2 { font-size: clamp(1.8rem, 4vw, 2.8rem); max-width: 20ch; }
+  p { margin-top: .75rem; color: var(--muted); max-width: 50ch; }
+  .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+  @media (max-width: 600px) { .actions { width: 100%; } .actions .btn { flex: 1 1 auto; } }
+</style>

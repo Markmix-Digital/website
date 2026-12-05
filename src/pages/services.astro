@@ -1,0 +1,23 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Services from '../components/blocks/Services.astro';
+import Process from '../components/blocks/Process.astro';
+import CtaBand from '../components/blocks/CtaBand.astro';
+import { getContent } from '../lib/content';
+export const prerender = false;
+const content = await getContent();
+const { services, home, site } = content;
+const ld = { '@type': 'ItemList', itemListElement: services.items.map((s, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Service', name: s.title, description: s.text, provider: { '@id': `${(Astro.site?.href ?? '').replace(/\/$/, '')}/#org` } } })) };
+---
+<Layout title={`${services.title} | ${site.name} ${site.nameAccent}`} description={services.intro} content={content} jsonLd={ld} ogKicker="Services">
+  <header class="page-head wrap">
+    <p class="kicker">Services</p>
+    <h1>{services.title}</h1>
+    <p class="lead">{services.intro}</p>
+  </header>
+  <section class="section wrap" style="padding-top:2.5rem">
+    <Services items={services.items} currency={content.pricing.currency} detailed />
+  </section>
+  <Process process={content.process} />
+  <CtaBand title={home.ctaTitle} text={home.ctaText} button={home.ctaButton} whatsapp={site.whatsapp} />
+</Layout>

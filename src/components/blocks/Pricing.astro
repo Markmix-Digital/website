@@ -1,0 +1,76 @@
+---
+import type { PricingSettings, Package } from '../../content/defaults';
+interface Props { pricing: PricingSettings; heading?: boolean }
+const { pricing, heading = true } = Astro.props;
+const uid = Math.random().toString(36).slice(2, 8);
+const price = (p: Package) => (p.price ? `${pricing.currency} ${p.price}` : 'Custom quote');
+---
+<section class="section wrap" aria-labelledby={`pricing-${uid}`}>
+  {heading && (
+    <header class="section-head">
+      <div><p class="kicker">Pricing</p><h2 id={`pricing-${uid}`}>{pricing.title}</h2></div>
+      {pricing.intro && <p>{pricing.intro}</p>}
+    </header>
+  )}
+  <div class="pricing" data-pricing>
+    {pricing.monthly.length > 0 && (
+      <div class="switch" role="tablist" aria-label="Pricing type">
+        <button role="tab" aria-selected="true" aria-controls={`one-${uid}`} id={`t1-${uid}`}>{pricing.oneTimeLabel}</button>
+        <button role="tab" aria-selected="false" aria-controls={`mo-${uid}`} id={`t2-${uid}`} tabindex="-1">{pricing.monthlyLabel}</button>
+      </div>
+    )}
+    {[{ id: `one-${uid}`, tab: `t1-${uid}`, list: pricing.oneTime, hidden: false }, { id: `mo-${uid}`, tab: `t2-${uid}`, list: pricing.monthly, hidden: true }].filter((g) => g.list.length).map((g) => (
+      <div class="plans" id={g.id} role="tabpanel" aria-labelledby={g.tab} hidden={g.hidden}>
+        {g.list.map((p) => (
+          <article class:list={['plan', { featured: p.featured }]}>
+            {p.featured && <span class="pop">Most popular</span>}
+            <h3>{p.name}</h3>
+            <p class="price"><strong>{price(p)}</strong>{p.price && p.period && <span>{p.period}</span>}{p.price && !p.period && <span> starting</span>}</p>
+            {p.summary && <p class="sum">{p.summary}</p>}
+            <ul>{p.features.map((f) => <li>{f}</li>)}</ul>
+            <a class:list={['btn', p.featured ? 'btn-primary' : 'btn-ghost']} href={`/contact?type=${encodeURIComponent(p.name)}`}>{p.price ? 'Get started' : 'Get a quote'}</a>
+          </article>
+        ))}
+      </div>
+    ))}
+  </div>
+  {pricing.note && <p class="note">{pricing.note}</p>}
+</section>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-pricing]').forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    const select = (t: HTMLButtonElement) => tabs.forEach((x) => {
+      const on = x === t;
+      x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1;
+      const panel = root.querySelector<HTMLElement>(`#${x.getAttribute('aria-controls')}`);
+      if (panel) panel.hidden = !on;
+    });
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => select(t));
+      t.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; select(n); n.focus(); } });
+    });
+  });
+</script>
+<style>
+  .switch { display: inline-flex; padding: .3rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); margin-bottom: 1.5rem; }
+  .switch button { border: 0; background: none; padding: .55rem 1.1rem; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: .9rem; color: var(--muted); }
+  .switch button[aria-selected='true'] { background: var(--accent); color: var(--on-accent); }
+  .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
+  .plan { position: relative; display: flex; flex-direction: column; gap: .7rem; padding: 1.6rem; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
+  .plan.featured { border-color: var(--accent); box-shadow: 0 30px 60px -40px var(--accent-glow); background: linear-gradient(180deg, var(--accent-soft), transparent 40%), var(--surface); }
+  .pop { position: absolute; top: -.75rem; left: 1.5rem; padding: .2rem .7rem; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: .72rem; font-weight: 700; }
+  h3 { font-size: 1.2rem; }
+  .price strong { font-family: var(--font-display); font-size: 2rem; color: var(--text-strong); letter-spacing: -0.03em; }
+  .price span { color: var(--muted); margin-left: .3rem; font-size: .9rem; }
+  .sum { color: var(--muted); font-size: .93rem; }
+  ul { list-style: none; display: grid; gap: .45rem; font-size: .92rem; margin-bottom: .5rem; }
+  li::before { content: '✓'; color: var(--accent); margin-right: .55rem; font-weight: 700; }
+  .plan .btn { margin-top: auto; }
+  .note { margin-top: 1.25rem; color: var(--muted); font-size: .9rem; }
+  @media (max-width: 900px) {
+    .plans { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 1rem; padding: .9rem 1.5rem 1rem; margin: 0 -1.5rem; scrollbar-width: none; }
+    .plans::-webkit-scrollbar { display: none; }
+    .plans[hidden] { display: none; }
+    .plan { flex: 0 0 min(20rem, 82%); scroll-snap-align: start; }
+  }
+</style>

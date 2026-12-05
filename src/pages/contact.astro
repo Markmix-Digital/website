@@ -1,0 +1,113 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { getContent } from '../lib/content';
+export const prerender = false;
+const content = await getContent();
+const { contact, site } = content;
+const wa = site.whatsapp ? `https://wa.me/${site.whatsapp.replace(/\D/g, '')}` : '';
+const preset = Astro.url.searchParams.get('type') ?? '';
+const types = contact.projectTypes.includes(preset) || !preset ? contact.projectTypes : [preset, ...contact.projectTypes];
+---
+<Layout title={`${contact.title} | ${site.name} ${site.nameAccent}`} description={contact.intro} content={content} ogKicker="Contact">
+  <section class="page-head wrap">
+    <div class="contact">
+      <div class="side">
+        <p class="kicker">Contact</p>
+        <h1>{contact.title}</h1>
+        <p class="lead">{contact.intro}</p>
+        {contact.promise && <p class="promise"><span class="dot" aria-hidden="true"></span>{contact.promise}</p>}
+        <ul class="channels">
+          {site.email && <li><span>Email</span><a href={`mailto:${site.email}`}>{site.email}</a></li>}
+          {wa && <li><span>WhatsApp</span><a href={wa} rel="noopener">{site.whatsapp}</a></li>}
+          {site.phone && <li><span>Phone</span><a href={`tel:${site.phone.replace(/\s/g, '')}`}>{site.phone}</a></li>}
+          {site.location && <li><span>Based in</span>{site.location}</li>}
+          {site.hours && <li><span>Hours</span>{site.hours}</li>}
+        </ul>
+        {wa && <a class="btn btn-ghost" href={wa} rel="noopener">Chat on WhatsApp instead</a>}
+      </div>
+
+      <form class="card form" data-quote method="post" action="/api/quote" novalidate>
+        <div class="row">
+          <label>Your name<input name="name" required autocomplete="name" /></label>
+          <label><span>Company <small>(optional)</small></span><input name="company" autocomplete="organization" /></label>
+        </div>
+        <div class="row">
+          <label>Email<input name="email" type="email" required autocomplete="email" inputmode="email" /></label>
+          <label><span>Phone / WhatsApp <small>(optional)</small></span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" /></label>
+        </div>
+        <label>What do you need?
+          <select name="project_type">{types.map((t) => <option selected={t === preset}>{t}</option>)}</select>
+        </label>
+        <div class="row">
+          <label>Budget<select name="budget">{contact.budgets.map((b) => <option>{b}</option>)}</select></label>
+          <label>Timeline<select name="timeline">{contact.timelines.map((t) => <option>{t}</option>)}</select></label>
+        </div>
+        <label>Tell us about your project<textarea name="message" rows="5" required minlength="10" placeholder="What are you trying to achieve? Any examples you like?"></textarea></label>
+        <label class="hp" aria-hidden="true">Website<input name="website_url" tabindex="-1" autocomplete="off" /></label>
+        <div data-turnstile></div>
+        <p class="status" role="status" aria-live="polite"></p>
+        <button class="btn btn-primary" type="submit">Send request</button>
+        <p class="fine">We only use your details to reply about your project. <a href="/privacy">Privacy</a></p>
+      </form>
+
+      <div class="card done" hidden tabindex="-1">
+        <span class="tick" aria-hidden="true">✓</span>
+        <h2>{contact.successTitle}</h2>
+        <p>{contact.successText}</p>
+        <a class="btn btn-ghost" href="/work">See our work while you wait</a>
+      </div>
+    </div>
+  </section>
+</Layout>
+<script>
+  const form = document.querySelector<HTMLFormElement>('form[data-quote]');
+  const status = form?.querySelector<HTMLElement>('.status');
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.reportValidity()) return;
+    const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    btn.disabled = true; btn.textContent = 'Sending…'; status!.textContent = ''; status!.className = 'status';
+    try {
+      const res = await fetch('/api/quote', { method: 'POST', body: new FormData(form) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+      form.hidden = true;
+      const done = document.querySelector<HTMLElement>('.done')!;
+      done.hidden = false; done.focus();
+    } catch (err) {
+      status!.textContent = (err as Error).message; status!.className = 'status error';
+      (window as any).turnstile?.reset();
+    } finally {
+      btn.disabled = false; btn.textContent = 'Send request';
+    }
+  });
+</script>
+<style>
+  .contact { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2.5rem 4rem; align-items: start; }
+  .side h1 { font-size: clamp(2.3rem, 5.5vw, 3.8rem); }
+  .promise { display: inline-flex; align-items: center; gap: .6rem; margin-top: 1.25rem; padding: .5rem .9rem; border-radius: 999px; background: var(--accent-soft); font-size: .9rem; }
+  .channels { list-style: none; display: grid; gap: .8rem; margin: 2rem 0; }
+  .channels li { display: grid; gap: .1rem; }
+  .channels span { font-family: var(--font-mono); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .channels a { color: var(--text-strong); font-weight: 600; text-decoration: none; }
+  .channels a:hover { color: var(--accent); }
+  .form, .done { padding: clamp(1.25rem, 3vw, 2rem); display: grid; gap: 1rem; }
+  .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  label { display: grid; gap: .4rem; font-size: .9rem; font-weight: 600; color: var(--text-strong); }
+  small { font-weight: 400; color: var(--muted); }
+  input, select, textarea { width: 100%; min-height: 3rem; padding: .7rem .9rem; border-radius: 12px; border: 1px solid var(--border-h); background: var(--bg); font-size: 16px; font-weight: 400; }
+  textarea { resize: vertical; min-height: 8rem; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .status:empty { display: none; }
+  .status.error { color: #ef4444; font-size: .9rem; }
+  .form .btn { justify-self: start; min-width: 12rem; }
+  .fine { font-size: .8rem; color: var(--muted); }
+  .fine a { color: inherit; }
+  .done { justify-items: start; }
+  .done h2 { font-size: 1.8rem; }
+  .done p { color: var(--muted); }
+  .tick { width: 3rem; height: 3rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-size: 1.4rem; }
+  @media (max-width: 900px) { .contact { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 560px) { .row { grid-template-columns: minmax(0, 1fr); } .form .btn { width: 100%; } }
+</style>

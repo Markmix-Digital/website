@@ -1,0 +1,186 @@
+---
+import '../styles/global.css';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { getContent, themeCss } from '../lib/content';
+import { clip, verificationCode } from '../lib/text';
+import type { SiteContent } from '../content/defaults';
+import grotesk700 from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Hide from search engines (dashboard, thank-you pages). */
+  noindex?: boolean;
+  ogType?: 'website' | 'article';
+  /** Hide the site header + footer (the dashboard). */
+  bare?: boolean;
+  /** Extra JSON-LD for this page. */
+  jsonLd?: Record<string, unknown>;
+  /** Small label on the generated share image. */
+  ogKicker?: string;
+  /** Use this image for social shares instead of the generated one. */
+  ogImageUrl?: string;
+  /** Web app manifest (the dashboard uses its own). */
+  manifest?: string;
+  content?: SiteContent;
+}
+
+const content = Astro.props.content ?? (await getContent());
+const { site, theme } = content;
+const {
+  title = site.defaultTitle,
+  description = site.description,
+  noindex = false,
+  ogType = 'website',
+  bare = false,
+  jsonLd,
+  ogKicker = '',
+  ogImageUrl,
+  manifest = '/site.webmanifest',
+} = Astro.props;
+
+const base = (Astro.site?.href ?? '').replace(/\/$/, '');
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const canonical = base + (path === '/' ? '/' : path);
+const metaDescription = clip(description, 160);
+const shareImage = ogImageUrl || site.ogImageUrl || `${base}/api/og?title=${encodeURIComponent(title.split(' | ')[0].slice(0, 110))}${ogKicker ? `&kicker=${encodeURIComponent(ogKicker)}` : ''}`;
+const googleCode = verificationCode(site.googleVerification);
+const bingCode = verificationCode(site.bingVerification);
+const customTheme = themeCss(theme);
+const darkBg = theme.dark.bg || '#070a12';
+const lightBg = theme.light.bg || '#f6f8fc';
+const defaultMode = theme.defaultMode || 'dark';
+const turnstileKey = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY as string | undefined) || '';
+const brandName = `${site.name} ${site.nameAccent}`.trim();
+const socialLinks = site.socials.map((s) => s.href).filter((h) => /^https?:\/\//.test(h));
+
+// Who the studio is, for Google (on every public page)
+const org = {
+  '@type': 'ProfessionalService',
+  '@id': `${base}/#org`,
+  name: brandName,
+  url: `${base}/`,
+  description: site.description,
+  logo: `${base}/icon-512.png`,
+  image: `${base}/icon-512.png`,
+  areaServed: 'Worldwide',
+  address: site.location ? { '@type': 'PostalAddress', addressLocality: site.location.split(',')[0]?.trim(), addressCountry: site.location.split(',').slice(-1)[0]?.trim() } : undefined,
+  email: site.email || undefined,
+  telephone: site.phone || undefined,
+  sameAs: socialLinks,
+  founder: { '@type': 'Person', name: content.about.founderName, url: content.about.founderLink.href || undefined },
+};
+const graph = noindex ? null : {
+  '@context': 'https://schema.org',
+  '@graph': [
+    org,
+    { '@type': 'WebSite', '@id': `${base}/#website`, url: `${base}/`, name: brandName, publisher: { '@id': `${base}/#org` } },
+    ...(jsonLd ? [(({ ['@context']: _c, ...rest }) => rest)(jsonLd)] : []),
+  ],
+};
+---
+
+<!doctype html>
+<html lang="en" data-theme={defaultMode === 'light' ? 'light' : 'dark'}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={metaDescription} />
+    {!noindex && <link rel="canonical" href={canonical} />}
+    {noindex
+      ? <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+      : <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />}
+    {googleCode && <meta name="google-site-verification" content={googleCode} />}
+    {bingCode && <meta name="msvalidate.01" content={bingCode} />}
+
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={metaDescription} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={brandName} />
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={metaDescription} />
+    <meta name="twitter:image" content={shareImage} />
+
+    <link rel="preload" href={grotesk700} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content={darkBg} id="meta-theme-color" data-dark={darkBg} data-light={lightBg} />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href={manifest} />
+
+    <!-- Apply the saved (or default) theme before the first paint -->
+    <script is:inline define:vars={{ defaultMode }}>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('mm-theme'); } catch (e) {}
+        if (t !== 'light' && t !== 'dark') t = defaultMode === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : defaultMode;
+        var d = document.documentElement;
+        d.setAttribute('data-theme', t);
+        d.classList.add('js');
+        var m = document.getElementById('meta-theme-color');
+        if (m) m.setAttribute('content', m.getAttribute('data-' + t));
+      })();
+    </script>
+    {customTheme && <style set:html={customTheme} />}
+    {graph && <script type="application/ld+json" set:html={JSON.stringify(graph).replace(/</g, '\\u003c')} />}
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    {!bare && <Nav site={site} />}
+    <main id="main">
+      <slot />
+    </main>
+    {!bare && <Footer site={site} />}
+
+    {!bare && (
+      <script>
+        // Theme toggle, mobile menu and gentle reveal-on-scroll
+        const root = document.documentElement;
+        document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => {
+          const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+          root.setAttribute('data-theme', next);
+          try { localStorage.setItem('mm-theme', next); } catch { /* ignore */ }
+          const m = document.getElementById('meta-theme-color');
+          if (m) m.setAttribute('content', m.getAttribute(`data-${next}`) || '');
+        }));
+        const nav = document.querySelector<HTMLElement>('.site-nav');
+        const menu = document.querySelector<HTMLButtonElement>('[data-menu]');
+        menu?.addEventListener('click', () => {
+          const open = nav?.getAttribute('data-open') !== 'true';
+          nav?.setAttribute('data-open', String(open));
+          menu.setAttribute('aria-expanded', String(open));
+        });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { nav?.setAttribute('data-open', 'false'); menu?.setAttribute('aria-expanded', 'false'); } });
+        const io = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io!.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
+        document.querySelectorAll('[data-reveal]').forEach((el) => (io ? io.observe(el) : el.classList.add('in')));
+      </script>
+    )}
+
+    {turnstileKey && !bare && (
+      <script is:inline define:vars={{ turnstileKey }}>
+        // Spam protection (Cloudflare Turnstile) for the quote form
+        (function () {
+          var form = document.querySelector('form[data-quote]');
+          if (!form) return;
+          var box = form.querySelector('[data-turnstile]');
+          if (!box) return;
+          box.className = 'cf-turnstile';
+          box.setAttribute('data-sitekey', turnstileKey);
+          box.setAttribute('data-response-field-name', 'cf-turnstile-response');
+          box.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+          var s = document.createElement('script');
+          s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+          s.async = true; s.defer = true;
+          document.head.appendChild(s);
+        })();
+      </script>
+    )}
+  </body>
+</html>

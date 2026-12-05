@@ -1,0 +1,21 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Pricing from '../components/blocks/Pricing.astro';
+import Faq from '../components/blocks/Faq.astro';
+import CtaBand from '../components/blocks/CtaBand.astro';
+import { getContent } from '../lib/content';
+export const prerender = false;
+const content = await getContent();
+const { pricing, home, site } = content;
+---
+<Layout title={`Pricing | ${site.name} ${site.nameAccent}`} description={pricing.intro} content={content} ogKicker="Pricing">
+  <header class="page-head wrap">
+    <p class="kicker">Pricing</p>
+    <h1>{pricing.title}</h1>
+    <p class="lead">{pricing.intro}</p>
+  </header>
+  <div class="tight"><Pricing pricing={pricing} heading={false} /></div>
+  <Faq faq={content.faq} />
+  <CtaBand title={home.ctaTitle} text={home.ctaText} button={home.ctaButton} whatsapp={site.whatsapp} />
+</Layout>
+<style>.tight :global(.section) { padding-top: 2.5rem; }</style>

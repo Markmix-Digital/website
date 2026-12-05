@@ -1,0 +1,21 @@
+---
+import Layout from '../layouts/Layout.astro';
+import About from '../components/blocks/About.astro';
+import Process from '../components/blocks/Process.astro';
+import CtaBand from '../components/blocks/CtaBand.astro';
+import { getContent } from '../lib/content';
+export const prerender = false;
+const content = await getContent();
+const { about, home, site } = content;
+---
+<Layout title={`About | ${site.name} ${site.nameAccent}`} description={about.intro} content={content} ogKicker="About">
+  <header class="page-head wrap">
+    <p class="kicker">About</p>
+    <h1>{about.title}</h1>
+    <p class="lead">{about.intro}</p>
+  </header>
+  <div class="tight"><About about={about} full /></div>
+  <Process process={content.process} />
+  <CtaBand title={home.ctaTitle} text={home.ctaText} button={home.ctaButton} whatsapp={site.whatsapp} />
+</Layout>
+<style>.tight :global(.section) { padding-top: 2.5rem; }</style>

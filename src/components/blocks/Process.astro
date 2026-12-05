@@ -1,0 +1,36 @@
+---
+import type { ProcessSettings } from '../../content/defaults';
+interface Props { process: ProcessSettings; heading?: boolean }
+const { process, heading = true } = Astro.props;
+---
+<section class="section wrap" aria-labelledby="process-h">
+  {heading && (
+    <header class="section-head">
+      <div><p class="kicker">Process</p><h2 id="process-h">{process.title}</h2></div>
+      {process.intro && <p>{process.intro}</p>}
+    </header>
+  )}
+  <ol class="steps">
+    {process.steps.map((s, i) => (
+      <li data-reveal>
+        <span class="n">{String(i + 1).padStart(2, '0')}</span>
+        <h3>{s.title}</h3>
+        <p>{s.text}</p>
+        {s.duration && <span class="when">{s.duration}</span>}
+      </li>
+    ))}
+  </ol>
+  {process.promise && <p class="promise" data-reveal><span aria-hidden="true">✦</span> {process.promise}</p>}
+</section>
+<style>
+  .steps { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; counter-reset: step; }
+  li { position: relative; display: flex; flex-direction: column; gap: .45rem; padding: 1.3rem; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
+  .n { font-family: var(--font-mono); font-size: .8rem; color: var(--accent); }
+  h3 { font-size: 1.15rem; }
+  p { color: var(--muted); font-size: .9rem; }
+  .when { margin-top: auto; font-family: var(--font-mono); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding-top: .5rem; border-top: 1px dashed var(--border); }
+  .promise { margin-top: 1.25rem; padding: 1rem 1.25rem; border-radius: 12px; background: var(--accent-soft); color: var(--text); font-size: .95rem; }
+  .promise span { color: var(--accent); }
+  @media (max-width: 1100px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 700px) { .steps { grid-template-columns: minmax(0, 1fr); } li { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: .8rem; } h3 { flex: 1; } p { flex-basis: 100%; } .when { flex-basis: 100%; } }
+</style>
