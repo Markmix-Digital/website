@@ -1,0 +1,28 @@
+---
+import type { SiteSettings } from '../content/defaults';
+interface Props { site: SiteSettings }
+const { site } = Astro.props;
+const year = new Date().getFullYear();
+const start = site.copyrightStartYear && site.copyrightStartYear !== String(year) ? `${site.copyrightStartYear}–` : '';
+const ext = (href: string) => (/^https?:/.test(href) ? 'noopener' : undefined);
+const socials = site.socials.filter((s) => s.label && /^https?:\/\//.test(s.href));
+---
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">{(site.iconText || 'M').slice(0, 2)}</span><span>{site.name} <span class="accent">{site.nameAccent}</span></span></a>
+        {site.footerBlurb && <p>{site.footerBlurb}</p>}
+      </div>
+      <nav aria-label="Footer">
+        <ul class="footer-links">{site.footerLinks.filter((l) => l.label && l.href).map((l) => <li><a href={l.href} rel={ext(l.href)}>{l.label}</a></li>)}</ul>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <span class="copy">© {start}{year} {site.copyright}{site.location && ` · ${site.location}`}</span>
+      {socials.length > 0 && <ul aria-label="Social media">{socials.map((s) => <li><a href={s.href} rel="noopener">{s.label}</a></li>)}</ul>}
+      {site.legalLinks.length > 0 && <ul>{site.legalLinks.filter((l) => l.label && l.href).map((l) => <li><a href={l.href} rel={ext(l.href)}>{l.label}</a></li>)}</ul>}
+    </div>
+  </div>
+</footer>

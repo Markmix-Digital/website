@@ -1,0 +1,303 @@
+// Built-in content for every editable part of the site.
+// The dashboard saves changes to Supabase (mm_settings); anything not saved there falls back to these values.
+
+export interface Link { label: string; href: string }
+export interface Stat { value: string; label: string }
+export interface Service { slug: string; icon: string; title: string; tagline: string; text: string; bullets: string[]; from: string }
+export interface Package { name: string; price: string; period: string; summary: string; features: string[]; featured: boolean }
+export interface Step { title: string; text: string; duration: string }
+
+export interface SiteSettings {
+  name: string;
+  nameAccent: string;
+  tagline: string;
+  defaultTitle: string;
+  description: string;
+  nav: Link[];
+  headerCta: Link;
+  email: string;
+  phone: string;
+  whatsapp: string;
+  location: string;
+  hours: string;
+  socials: { label: string; href: string }[];
+  footerBlurb: string;
+  footerLinks: Link[];
+  legalLinks: Link[];
+  copyright: string;
+  copyrightStartYear: string;
+  iconText: string;
+  faviconUrl: string;
+  ogImageUrl: string;
+  googleVerification: string;
+  bingVerification: string;
+}
+
+export interface ThemeColors { bg: string; surface: string; text: string; muted: string; accent: string }
+export interface ThemeSettings { defaultMode: 'dark' | 'light' | 'system'; dark: ThemeColors; light: ThemeColors }
+
+export type HomeBlockId = 'stats' | 'services' | 'work' | 'process' | 'pricing' | 'about' | 'faq' | 'cta';
+export const HOME_BLOCKS: Record<HomeBlockId, string> = {
+  stats: 'Numbers strip',
+  services: 'Services',
+  work: 'Featured work',
+  process: 'How we work',
+  pricing: 'Pricing',
+  about: 'About / founder',
+  faq: 'Questions',
+  cta: 'Start-a-project banner',
+};
+
+export interface HomeSettings {
+  metaTitle: string;
+  metaDescription: string;
+  badge: string;
+  title: string;
+  titleAccent: string;
+  subtitle: string;
+  primary: Link;
+  secondary: Link;
+  ticker: string[];
+  stats: Stat[];
+  blocks: { id: HomeBlockId; show: boolean }[];
+  servicesTitle: string;
+  servicesText: string;
+  workTitle: string;
+  workText: string;
+  ctaTitle: string;
+  ctaText: string;
+  ctaButton: Link;
+}
+
+export interface ServicesSettings { title: string; intro: string; items: Service[] }
+export interface PricingSettings {
+  title: string;
+  intro: string;
+  currency: string;
+  oneTimeLabel: string;
+  monthlyLabel: string;
+  oneTime: Package[];
+  monthly: Package[];
+  note: string;
+}
+export interface ProcessSettings { title: string; intro: string; steps: Step[]; promise: string }
+export interface AboutSettings {
+  title: string;
+  intro: string;
+  story: string;
+  founderName: string;
+  founderRole: string;
+  founderPhoto: string;
+  founderBio: string;
+  founderLink: Link;
+  values: { title: string; text: string }[];
+}
+export interface FaqSettings { title: string; items: { q: string; a: string }[] }
+export interface ContactSettings {
+  title: string;
+  intro: string;
+  promise: string;
+  projectTypes: string[];
+  budgets: string[];
+  timelines: string[];
+  successTitle: string;
+  successText: string;
+  autoReplySubject: string;
+  autoReplyBody: string;
+}
+export interface WorkPageSettings { title: string; intro: string; metaDescription: string }
+
+export interface SiteContent {
+  site: SiteSettings;
+  theme: ThemeSettings;
+  home: HomeSettings;
+  services: ServicesSettings;
+  pricing: PricingSettings;
+  process: ProcessSettings;
+  about: AboutSettings;
+  faq: FaqSettings;
+  contact: ContactSettings;
+  work_page: WorkPageSettings;
+}
+export type SettingsKey = keyof SiteContent;
+export const SETTINGS_KEYS: SettingsKey[] = ['site', 'theme', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page'];
+
+export const defaults: SiteContent = {
+  site: {
+    name: 'Markmix',
+    nameAccent: 'Digital',
+    tagline: 'Websites, apps and digital growth from Kumasi, Ghana.',
+    defaultTitle: 'Markmix Digital: websites, apps and digital growth',
+    description: 'Markmix Digital builds fast websites, web apps, online radio stations and social media growth for businesses and creators in Ghana and beyond.',
+    nav: [
+      { label: 'Services', href: '/services' },
+      { label: 'Work', href: '/work' },
+      { label: 'Pricing', href: '/pricing' },
+      { label: 'About', href: '/about' },
+    ],
+    headerCta: { label: 'Get a quote', href: '/contact' },
+    email: '',
+    phone: '',
+    whatsapp: '',
+    location: 'Kumasi, Ghana',
+    hours: 'Mon–Sat, 8am–6pm GMT',
+    socials: [
+      { label: 'Instagram', href: 'https://instagram.com/markmixhq' },
+      { label: 'X', href: 'https://x.com/onebismark_' },
+      { label: 'Facebook', href: 'https://facebook.com/onebismark' },
+      { label: 'GitHub', href: 'https://github.com/markmix-digital' },
+    ],
+    footerBlurb: 'A small digital studio that makes technology simple, useful and good-looking.',
+    footerLinks: [
+      { label: 'Services', href: '/services' },
+      { label: 'Work', href: '/work' },
+      { label: 'Pricing', href: '/pricing' },
+      { label: 'About', href: '/about' },
+      { label: 'Contact', href: '/contact' },
+    ],
+    legalLinks: [
+      { label: 'Privacy', href: '/privacy' },
+      { label: 'Terms', href: '/terms' },
+    ],
+    copyright: 'Markmix Digital. All rights reserved.',
+    copyrightStartYear: '2023',
+    iconText: 'M',
+    faviconUrl: '',
+    ogImageUrl: '',
+    googleVerification: '',
+    bingVerification: '',
+  },
+
+  theme: {
+    defaultMode: 'dark',
+    dark: { bg: '#070a12', surface: '#0e1322', text: '#e8ecf6', muted: '#9aa4bd', accent: '#3b82f6' },
+    light: { bg: '#f6f8fc', surface: '#ffffff', text: '#101828', muted: '#566079', accent: '#1d5cf5' },
+  },
+
+  home: {
+    metaTitle: 'Markmix Digital: websites, apps and digital growth',
+    metaDescription: 'Fast websites, web apps, online radio and social media growth for businesses and creators. Based in Kumasi, working worldwide.',
+    badge: 'Now booking new projects',
+    title: 'We build digital things',
+    titleAccent: 'that work.',
+    subtitle: 'Websites, web apps, online radio and social media for businesses and creators who want to look sharp online and grow, without the tech headache.',
+    primary: { label: 'Start a project', href: '/contact' },
+    secondary: { label: 'See our work', href: '/work' },
+    ticker: ['Websites', 'Web apps', 'Online radio', 'Social media', 'Branding', 'Photography', 'IT support'],
+    stats: [
+      { value: '2023', label: 'Founded' },
+      { value: '10+', label: 'Projects delivered' },
+      { value: '24h', label: 'Reply time' },
+      { value: '100%', label: 'Code you own' },
+    ],
+    blocks: [
+      { id: 'stats', show: true },
+      { id: 'services', show: true },
+      { id: 'work', show: true },
+      { id: 'process', show: true },
+      { id: 'pricing', show: false },
+      { id: 'about', show: true },
+      { id: 'faq', show: true },
+      { id: 'cta', show: true },
+    ],
+    servicesTitle: 'What we do',
+    servicesText: 'One studio for the things your business needs online.',
+    workTitle: 'Recent work',
+    workText: 'A few projects we are proud of.',
+    ctaTitle: 'Have an idea? Let’s make it real.',
+    ctaText: 'Tell us what you need. You’ll get a clear plan and price within a day, with no obligation.',
+    ctaButton: { label: 'Get a free quote', href: '/contact' },
+  },
+
+  services: {
+    title: 'Services',
+    intro: 'Everything you need to show up well online, from a first website to a full digital presence.',
+    items: [
+      { slug: 'websites', icon: '◧', title: 'Websites', tagline: 'Fast, beautiful, easy to edit', text: 'Business sites, portfolios and landing pages that load instantly, look right on every phone and come with a simple dashboard to edit them yourself.', bullets: ['Responsive design', 'Your own edit dashboard', 'SEO & Google setup', 'Hosting & domain help'], from: '' },
+      { slug: 'web-apps', icon: '⌘', title: 'Web apps & tools', tagline: 'Software for how you work', text: 'Booking systems, dashboards, internal tools and customer portals, built to save you time and grow with your business.', bullets: ['Custom features', 'Logins & roles', 'Payments & integrations', 'Ongoing support'], from: '' },
+      { slug: 'online-radio', icon: '◉', title: 'Online radio stations', tagline: 'Go live to the world', text: 'Set up and run an online radio station: streaming, a player for web and phones, scheduling and a station website.', bullets: ['Streaming setup', 'Web & mobile player', 'Station website', 'Management & support'], from: '' },
+      { slug: 'social-media', icon: '✦', title: 'Social media management', tagline: 'Grow your audience', text: 'Content plans, design and posting that grow your audience, increase engagement and turn followers into customers.', bullets: ['Content calendar', 'Post design', 'Community replies', 'Monthly reports'], from: '' },
+      { slug: 'branding', icon: '◆', title: 'Branding & design', tagline: 'Look the part', text: 'Logos, brand colours, flyers and social templates that make your business instantly recognisable.', bullets: ['Logo & identity', 'Flyers & print', 'Social templates', 'Brand guide'], from: '' },
+      { slug: 'tech-consulting', icon: '⚙', title: 'Tech consulting & IT', tagline: 'Straight answers', text: 'Advice on the right tools, domains, emails, security and devices, plus hands-on setup so everything just works.', bullets: ['Domains & business email', 'Security check-ups', 'Device & network setup', 'Training'], from: '' },
+    ],
+  },
+
+  pricing: {
+    title: 'Simple, honest pricing',
+    intro: 'Clear starting prices. Every project gets a written quote before work begins, with no hidden fees.',
+    currency: 'GH₵',
+    oneTimeLabel: 'One-time projects',
+    monthlyLabel: 'Monthly plans',
+    oneTime: [
+      { name: 'Starter site', price: '', period: '', summary: 'A one-page site to get you online fast.', features: ['1 page, mobile-friendly', 'Contact form & WhatsApp button', 'Google-ready', 'Delivered in about a week'], featured: false },
+      { name: 'Business site', price: '', period: '', summary: 'A full website with your own edit dashboard.', features: ['Up to 6 pages', 'Edit everything yourself', 'Blog or portfolio', 'SEO & analytics setup'], featured: true },
+      { name: 'Web app', price: '', period: '', summary: 'Custom software for your business.', features: ['Logins & user roles', 'Database & admin panel', 'Payments & integrations', 'Training & handover'], featured: false },
+    ],
+    monthly: [
+      { name: 'Care plan', price: '', period: '/month', summary: 'Keep your site fast, safe and up to date.', features: ['Hosting & backups', 'Security updates', 'Small edits each month', 'Priority support'], featured: false },
+      { name: 'Social growth', price: '', period: '/month', summary: 'Consistent, quality posts that grow your page.', features: ['12 designed posts', 'Content calendar', 'Replies & community', 'Monthly report'], featured: true },
+      { name: 'Radio management', price: '', period: '/month', summary: 'We keep your station on air.', features: ['Stream monitoring', 'Schedule updates', 'Player & site upkeep', 'Support'], featured: false },
+    ],
+    note: 'Prices are starting points. Your quote depends on what you need, and you will always see it in writing first.',
+  },
+
+  process: {
+    title: 'How we work',
+    intro: 'A clear process, so you always know what happens next.',
+    steps: [
+      { title: 'Talk', text: 'A quick call or chat about your goals, audience and budget.', duration: 'Day 1' },
+      { title: 'Plan & quote', text: 'A written plan with scope, timeline and a fixed price.', duration: 'Within 24h' },
+      { title: 'Design', text: 'You see the look and feel early and tell us what to change.', duration: 'Week 1' },
+      { title: 'Build', text: 'We build, test on real phones and keep you updated.', duration: 'Weeks 1–3' },
+      { title: 'Launch & support', text: 'We go live, show you how to manage it and stay on hand.', duration: 'Ongoing' },
+    ],
+    promise: 'Fixed price before we start. Unlimited small changes during design. 30 days of free fixes after launch.',
+  },
+
+  about: {
+    title: 'About Markmix Digital',
+    intro: 'We make technology accessible and useful for businesses, creators and communities.',
+    story: 'Markmix Digital started in Kumasi with a simple idea: good digital tools shouldn’t be complicated or out of reach. We build websites, apps, radio stations and social media that help people turn ideas into something real, and we explain everything in plain language along the way.',
+    founderName: 'Lord Bismark',
+    founderRole: 'Founder & CEO',
+    founderPhoto: '/founder.webp',
+    founderBio: 'Web developer, photographer and IT student at KNUST. Bismark founded Markmix Digital to help people grow online with tools that are fast, private and easy to use.',
+    founderLink: { label: 'More about Bismark', href: 'https://lordbismark.me' },
+    values: [
+      { title: 'Quality', text: 'Fast, careful work that holds up on every device.' },
+      { title: 'Creativity', text: 'Designs that look like you, not a template.' },
+      { title: 'Honesty', text: 'Clear prices, plain language and no surprises.' },
+      { title: 'Care', text: 'We stay with you after launch.' },
+    ],
+  },
+
+  faq: {
+    title: 'Questions',
+    items: [
+      { q: 'How long does a website take?', a: 'A starter site usually takes about a week. Larger sites and apps take 2–6 weeks depending on what you need. Your quote states the timeline.' },
+      { q: 'Can I edit the website myself?', a: 'Yes. Business sites come with a simple dashboard so you can change text, photos and pages without touching code.' },
+      { q: 'Do you work with clients outside Ghana?', a: 'Yes. We work remotely with clients anywhere and can invoice in cedis or US dollars.' },
+      { q: 'How do payments work?', a: 'Usually a deposit to start and the balance on delivery. Monthly plans are billed monthly and you can cancel any time.' },
+      { q: 'Do you help with domains and hosting?', a: 'Yes. We can register your domain, set up business email and host your site, or work with what you already have.' },
+    ],
+  },
+
+  contact: {
+    title: 'Start a project',
+    intro: 'Tell us a little about what you need. We’ll reply with a clear plan and price.',
+    promise: 'We reply within 24 hours, usually much sooner.',
+    projectTypes: ['Website', 'Web app / tool', 'Online radio', 'Social media', 'Branding & design', 'Tech help / consulting', 'Something else'],
+    budgets: ['Not sure yet', 'Under GH₵ 2,000', 'GH₵ 2,000 – 5,000', 'GH₵ 5,000 – 15,000', 'GH₵ 15,000+'],
+    timelines: ['As soon as possible', 'Within a month', 'In 1–3 months', 'Just exploring'],
+    successTitle: 'Thanks! We’ve got your request.',
+    successText: 'We’ll get back to you within 24 hours. Check your inbox (and spam) for our reply.',
+    autoReplySubject: 'We got your request – Markmix Digital',
+    autoReplyBody: 'Hi {name},\n\nThanks for reaching out about your {project_type} project. We’ve received your message and will reply within 24 hours with next steps.\n\nMarkmix Digital',
+  },
+
+  work_page: {
+    title: 'Our work',
+    intro: 'Websites, apps and platforms we’ve built for clients and for ourselves.',
+    metaDescription: 'Selected websites, web apps and online radio projects by Markmix Digital.',
+  },
+};

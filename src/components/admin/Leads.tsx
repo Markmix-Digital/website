@@ -1,0 +1,115 @@
+import { useEffect, useState } from 'preact/hooks';
+import { db, fmtDate, friendlyError } from './db';
+import type { Nav } from './AdminApp';
+
+export interface Lead {
+  id: string; name: string; company: string; email: string; phone: string; project_type: string; budget: string;
+  timeline: string; message: string; source: string; status: string; notes: string; created_at: string; updated_at: string;
+}
+const STATUSES: [string, string][] = [['new', 'New'], ['contacted', 'Contacted'], ['proposal', 'Proposal sent'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam']];
+const label = (s: string) => STATUSES.find(([k]) => k === s)?.[1] ?? s;
+
+/** Quote requests from the contact form: a small sales pipeline. */
+export function Leads({ nav, focusId }: { nav: Nav; focusId?: string }) {
+  const [rows, setRows] = useState<Lead[] | null>(null);
+  const [filter, setFilter] = useState<'open' | string>('open');
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<string | null>(focusId ?? null);
+  const [msg, setMsg] = useState('');
+
+  const load = () => db()!.from('mm_leads').select('*').order('created_at', { ascending: false }).limit(500)
+    .then(({ data, error }) => { if (error) setMsg(friendlyError(error.message)); setRows((data as Lead[]) ?? []); });
+  useEffect(() => { load(); }, []);
+
+  async function update(id: string, patch: Partial<Lead>) {
+    setRows((r) => r && r.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+    const { error } = await db()!.from('mm_leads').update(patch).eq('id', id);
+    if (error) setMsg(friendlyError(error.message));
+    nav.refreshCounts();
+  }
+  async function remove(l: Lead) {
+    if (!confirm(`Delete the request from ${l.name}? This can’t be undone.`)) return;
+    const { error } = await db()!.from('mm_leads').delete().eq('id', l.id);
+    if (error) { setMsg(friendlyError(error.message)); return; }
+    setRows((r) => r && r.filter((x) => x.id !== l.id)); setOpen(null); nav.refreshCounts();
+  }
+  function exportCsv() {
+    const cols: (keyof Lead)[] = ['created_at', 'status', 'name', 'company', 'email', 'phone', 'project_type', 'budget', 'timeline', 'message', 'notes'];
+    const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = [cols.join(','), ...(rows ?? []).map((l) => cols.map((c) => cell(l[c])).join(','))].join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = `markmix-leads-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  }
+
+  const counts = Object.fromEntries(STATUSES.map(([k]) => [k, (rows ?? []).filter((l) => l.status === k).length]));
+  const needle = q.trim().toLowerCase();
+  const shown = (rows ?? []).filter((l) =>
+    (filter === 'all' ? true : filter === 'open' ? ['new', 'contacted', 'proposal'].includes(l.status) : l.status === filter) &&
+    (!needle || `${l.name} ${l.company} ${l.email} ${l.phone} ${l.project_type} ${l.message}`.toLowerCase().includes(needle)));
+
+  return (
+    <>
+      {msg && <p class="adm-msg error">{msg}</p>}
+      <div class="adm-toolbar">
+        <div class="adm-seg" role="tablist">
+          {[['open', `Open (${counts.new + counts.contacted + counts.proposal || 0})`], ...STATUSES.map(([k, v]) => [k, `${v} (${counts[k] || 0})`]), ['all', 'All']].map(([k, v]) => (
+            <button role="tab" aria-selected={filter === k} onClick={() => setFilter(k)}>{v}</button>
+          ))}
+        </div>
+        <input class="adm-input adm-search" type="search" placeholder="Search name, email, message…" value={q} onInput={(e) => setQ(e.currentTarget.value)} />
+        <button class="adm-btn sm" onClick={exportCsv} disabled={!rows?.length}>Export CSV</button>
+      </div>
+
+      {rows === null ? <p class="adm-muted">Loading…</p> : shown.length === 0 ? (
+        <div class="adm-card adm-empty"><p class="adm-muted">{rows.length ? 'Nothing matches.' : 'No quote requests yet. When someone sends the form on /contact, it lands here and you get an email.'}</p></div>
+      ) : (
+        <div class="adm-list">
+          {shown.map((l) => <LeadCard key={l.id} lead={l} open={open === l.id} toggle={() => setOpen(open === l.id ? null : l.id)} update={(p) => update(l.id, p)} remove={() => remove(l)} />)}
+        </div>
+      )}
+    </>
+  );
+}
+
+function LeadCard({ lead: l, open, toggle, update, remove }: { lead: Lead; open: boolean; toggle: () => void; update: (p: Partial<Lead>) => void; remove: () => void }) {
+  const [notes, setNotes] = useState(l.notes ?? '');
+  const wa = l.phone ? `https://wa.me/${l.phone.replace(/\D/g, '').replace(/^0/, '233')}` : '';
+  const first = l.name.split(' ')[0];
+  const mail = `mailto:${l.email}?subject=${encodeURIComponent(`Your ${l.project_type || 'project'} request — Markmix Digital`)}&body=${encodeURIComponent(`Hi ${first},\n\nThanks for reaching out about your ${(l.project_type || 'project').toLowerCase()}.\n\n`)}`;
+  return (
+    <article class={`adm-card adm-lead${l.status === 'new' ? ' is-new' : ''}`}>
+      <button class="adm-lead-head" aria-expanded={open} onClick={toggle}>
+        <span class="adm-lead-who"><strong>{l.name}</strong>{l.company && <span class="adm-muted"> · {l.company}</span>}</span>
+        <span class="adm-lead-what">{[l.project_type, l.budget].filter(Boolean).join(' · ')}</span>
+        <span class={`adm-pill st-${l.status}`}>{label(l.status)}</span>
+        <span class="adm-muted adm-small">{fmtDate(l.created_at)}</span>
+      </button>
+      {open && (
+        <div class="adm-lead-body">
+          <dl class="adm-dl">
+            <dt>Email</dt><dd><a class="adm-link" href={`mailto:${l.email}`}>{l.email}</a></dd>
+            {l.phone && <><dt>Phone</dt><dd><a class="adm-link" href={`tel:${l.phone.replace(/\s/g, '')}`}>{l.phone}</a></dd></>}
+            {l.timeline && <><dt>Timeline</dt><dd>{l.timeline}</dd></>}
+            {l.budget && <><dt>Budget</dt><dd>{l.budget}</dd></>}
+          </dl>
+          <p class="adm-lead-msg">{l.message}</p>
+          <div class="adm-actions">
+            <a class="adm-btn primary sm" href={mail}>Reply by email</a>
+            {wa && <a class="adm-btn sm" href={wa} target="_blank" rel="noopener">WhatsApp</a>}
+            <label class="adm-inline">Status&nbsp;
+              <select class="adm-input" value={l.status} onChange={(e) => update({ status: e.currentTarget.value })}>
+                {STATUSES.map(([k, v]) => <option value={k}>{v}</option>)}
+              </select>
+            </label>
+            <button class="adm-btn sm danger" onClick={remove}>Delete</button>
+          </div>
+          <label class="adm-field"><span>Private notes</span>
+            <textarea class="adm-input" rows={3} value={notes} placeholder="Call notes, quote amount, next step…" onInput={(e) => setNotes(e.currentTarget.value)} onBlur={() => notes !== (l.notes ?? '') && update({ notes })} />
+            <small class="adm-muted">Saved when you click away. Only you can see these.</small>
+          </label>
+        </div>
+      )}
+    </article>
+  );
+}

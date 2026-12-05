@@ -1,0 +1,47 @@
+import type { APIRoute } from 'astro';
+import { publicClient, serviceClient } from '../../lib/supabase';
+import { json } from '../../lib/api';
+
+export const prerender = false;
+
+/**
+ * Setup check: open /api/health to see whether the backend is wired up.
+ * Shows only yes/no and error messages, never key values or private data.
+ */
+export const GET: APIRoute = async () => {
+  const env = {
+    PUBLIC_SUPABASE_URL: Boolean(import.meta.env.PUBLIC_SUPABASE_URL),
+    PUBLIC_SUPABASE_ANON_KEY: Boolean(import.meta.env.PUBLIC_SUPABASE_ANON_KEY),
+    SUPABASE_SERVICE_ROLE_KEY: Boolean(import.meta.env.SUPABASE_SERVICE_ROLE_KEY),
+    RESEND_API_KEY: Boolean(import.meta.env.RESEND_API_KEY),
+  };
+
+  const check = async (fn: () => PromiseLike<{ count: number | null; error: { message: string } | null }>) => {
+    try {
+      const { count, error } = await fn();
+      return error ? { ok: false, error: error.message } : { ok: true, count };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  };
+
+  const pub = publicClient();
+  const svc = serviceClient();
+  const projects = pub
+    ? await check(() => pub.from('mm_projects').select('id', { count: 'exact', head: true }))
+    : { ok: false, error: 'PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_ANON_KEY missing in this deployment' };
+  const leads = svc
+    ? await check(() => svc.from('mm_leads').select('id', { count: 'exact', head: true }))
+    : { ok: false, error: 'SUPABASE_SERVICE_ROLE_KEY missing in this deployment' };
+
+  return json({
+    env,
+    projects_readable: projects,
+    quote_form_can_save: { ok: leads.ok, error: 'error' in leads ? leads.error : undefined },
+    tip: !env.PUBLIC_SUPABASE_URL
+      ? 'Add the env vars in Vercel for Production and Preview, then redeploy.'
+      : !projects.ok
+        ? 'Run supabase/markmix.sql in the Supabase SQL Editor.'
+        : 'Backend looks good.',
+  });
+};

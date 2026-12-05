@@ -1,0 +1,117 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Services from '../components/blocks/Services.astro';
+import ProjectCard from '../components/blocks/ProjectCard.astro';
+import Process from '../components/blocks/Process.astro';
+import Pricing from '../components/blocks/Pricing.astro';
+import About from '../components/blocks/About.astro';
+import Faq from '../components/blocks/Faq.astro';
+import CtaBand from '../components/blocks/CtaBand.astro';
+import { getContent, getProjects } from '../lib/content';
+import { defaults, HOME_BLOCKS, type HomeBlockId } from '../content/defaults';
+
+export const prerender = false;
+
+const content = await getContent();
+const { home, site } = content;
+const projects = await getProjects();
+const featured = (projects.filter((p) => p.featured).length ? projects.filter((p) => p.featured) : projects).slice(0, 3);
+const saved = Array.isArray(home.blocks) ? home.blocks : defaults.home.blocks;
+const order = [
+  ...saved.filter((b, i) => b && b.id in HOME_BLOCKS && saved.findIndex((x) => x.id === b.id) === i),
+  ...(Object.keys(HOME_BLOCKS) as HomeBlockId[]).filter((id) => !saved.some((b) => b.id === id)).map((id) => ({ id, show: false })),
+].filter((b) => b.show).map((b) => b.id);
+const faqLd = order.includes('faq') ? { '@type': 'FAQPage', mainEntity: content.faq.items.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) } : undefined;
+const ticker = home.ticker.filter(Boolean);
+---
+
+<Layout title={home.metaTitle} description={home.metaDescription} content={content} jsonLd={faqLd}>
+  <section class="hero">
+    <div class="glow" aria-hidden="true"></div>
+    <div class="grid-bg" aria-hidden="true"></div>
+    <div class="wrap hero-in">
+      {home.badge && <p class="badge"><span class="dot" aria-hidden="true"></span>{home.badge}</p>}
+      <h1>{home.title} <span class="accent">{home.titleAccent}</span></h1>
+      <p class="sub">{home.subtitle}</p>
+      <div class="cta">
+        {home.primary.label && <a class="btn btn-primary" href={home.primary.href}>{home.primary.label} <span aria-hidden="true">→</span></a>}
+        {home.secondary.label && <a class="btn btn-ghost" href={home.secondary.href}>{home.secondary.label}</a>}
+      </div>
+    </div>
+    {ticker.length > 0 && (
+      <div class="ticker" aria-label="What we do">
+        <ul>{[...ticker, ...ticker].map((t, i) => <li aria-hidden={i >= ticker.length ? 'true' : undefined}>{t}</li>)}</ul>
+      </div>
+    )}
+  </section>
+
+  {order.map((id) => {
+    switch (id) {
+      case 'stats':
+        return home.stats.length > 0 && (
+          <section class="wrap stats-wrap" aria-label="Markmix in numbers">
+            <dl class="stats">{home.stats.map((s) => <div data-reveal><dt>{s.label}</dt><dd>{s.value}</dd></div>)}</dl>
+          </section>
+        );
+      case 'services':
+        return (
+          <section class="section wrap" aria-labelledby="svc-h">
+            <header class="section-head">
+              <div><p class="kicker">Services</p><h2 id="svc-h">{home.servicesTitle}</h2></div>
+              <div class="head-side">{home.servicesText && <p>{home.servicesText}</p>}<a class="link-more" href="/services">All services →</a></div>
+            </header>
+            <Services items={content.services.items} currency={content.pricing.currency} />
+          </section>
+        );
+      case 'work':
+        return featured.length > 0 && (
+          <section class="section wrap" aria-labelledby="work-h">
+            <header class="section-head">
+              <div><p class="kicker">Work</p><h2 id="work-h">{home.workTitle}</h2></div>
+              <div class="head-side">{home.workText && <p>{home.workText}</p>}<a class="link-more" href="/work">All projects →</a></div>
+            </header>
+            <div class="work">{featured.map((p) => <ProjectCard project={p} />)}</div>
+          </section>
+        );
+      case 'process': return <Process process={content.process} />;
+      case 'pricing': return <Pricing pricing={content.pricing} />;
+      case 'about': return <About about={content.about} />;
+      case 'faq': return <Faq faq={content.faq} />;
+      case 'cta': return <CtaBand title={home.ctaTitle} text={home.ctaText} button={home.ctaButton} whatsapp={site.whatsapp} />;
+    }
+  })}
+</Layout>
+
+<style>
+  .hero { position: relative; overflow: hidden; padding: clamp(4rem, 11vw, 8.5rem) 0 0; border-bottom: 1px solid var(--border); }
+  .glow { position: absolute; inset: -30% -10% auto; height: 120%; background: radial-gradient(45% 50% at 50% 30%, var(--accent-glow), transparent 70%); opacity: .55; pointer-events: none; }
+  .grid-bg { position: absolute; inset: 0; pointer-events: none; opacity: .5;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 56px 56px;
+    mask-image: radial-gradient(70% 60% at 50% 30%, #000, transparent 75%); -webkit-mask-image: radial-gradient(70% 60% at 50% 30%, #000, transparent 75%); }
+  .hero-in { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  h1 { margin-top: 1.4rem; font-size: clamp(2.6rem, 8.2vw, 6rem); letter-spacing: -0.045em; line-height: .98; max-width: 15ch; }
+  .sub { margin-top: 1.4rem; font-size: clamp(1.02rem, 2vw, 1.2rem); color: var(--muted); max-width: 46rem; }
+  .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 2rem; }
+  .ticker { position: relative; margin-top: clamp(3rem, 8vw, 5rem); border-top: 1px solid var(--border); overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+  .ticker ul { list-style: none; display: flex; width: max-content; animation: slide 34s linear infinite; }
+  .ticker li { padding: 1.15rem 2rem; font-family: var(--font-display); font-weight: 500; font-size: 1.15rem; color: var(--muted); white-space: nowrap; }
+  .ticker li::before { content: '◆'; color: var(--accent); font-size: .6rem; margin-right: 2rem; vertical-align: middle; }
+  .ticker:hover ul { animation-play-state: paused; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+
+  .stats-wrap { padding-top: clamp(2.5rem, 6vw, 4rem); }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .stats div { display: flex; flex-direction: column-reverse; gap: .3rem; padding: 1.5rem; background: var(--surface); }
+  .stats dd { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -0.03em; color: var(--text-strong); }
+  .stats dt { color: var(--muted); font-size: .9rem; }
+  .head-side { display: grid; gap: .5rem; justify-items: start; }
+  .work { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  @media (max-width: 960px) { .work { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 720px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) {
+    .work { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 1rem; margin: 0 -1.5rem; padding: 0 1.5rem .25rem; scrollbar-width: none; }
+    .work::-webkit-scrollbar { display: none; }
+    .work > :global(*) { flex: 0 0 84%; scroll-snap-align: start; }
+    .cta { width: 100%; } .cta .btn { flex: 1 1 auto; }
+  }
+</style>

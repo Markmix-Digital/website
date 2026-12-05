@@ -1,0 +1,40 @@
+---
+import type { AboutSettings } from '../../content/defaults';
+interface Props { about: AboutSettings; full?: boolean }
+const { about, full = false } = Astro.props;
+const ext = (h: string) => (/^https?:/.test(h) ? 'noopener' : undefined);
+---
+<section class="section wrap" aria-labelledby="about-h">
+  <div class="about">
+    <figure class="founder" data-reveal>
+      {about.founderPhoto && <img src={about.founderPhoto} alt={`${about.founderName}, ${about.founderRole}`} width="540" height="540" loading="lazy" decoding="async" />}
+      <figcaption><strong>{about.founderName}</strong><span>{about.founderRole}</span></figcaption>
+    </figure>
+    <div class="copy">
+      <p class="kicker">About</p>
+      {full ? <h2 id="about-h">Who we are</h2> : <h2 id="about-h">{about.title}</h2>}
+      <p class="story">{about.story}</p>
+      {about.founderBio && <p class="bio">{about.founderBio}</p>}
+      {about.founderLink.label && <a class="link-more" href={about.founderLink.href} rel={ext(about.founderLink.href)}>{about.founderLink.label} →</a>}
+      {about.values.length > 0 && (
+        <ul class="values">{about.values.map((v) => <li><strong>{v.title}</strong><span>{v.text}</span></li>)}</ul>
+      )}
+    </div>
+  </div>
+</section>
+<style>
+  .about { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2.5rem 4rem; align-items: center; }
+  .founder { position: relative; margin: 0; }
+  .founder img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: calc(var(--radius) + 6px); border: 1px solid var(--border); filter: saturate(.9); }
+  figcaption { position: absolute; left: 1rem; bottom: 1rem; display: grid; padding: .6rem .9rem; border-radius: 12px; background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--border); }
+  figcaption span { font-size: .8rem; color: var(--muted); }
+  h2 { font-size: clamp(1.9rem, 4.5vw, 3rem); margin: .5rem 0 1rem; }
+  .story { font-size: 1.08rem; }
+  .bio { margin-top: .9rem; color: var(--muted); }
+  .link-more { display: inline-block; margin-top: 1rem; }
+  .values { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: 1.75rem; }
+  .values li { display: grid; gap: .2rem; padding: 1rem; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+  .values span { color: var(--muted); font-size: .9rem; }
+  @media (max-width: 860px) { .about { grid-template-columns: minmax(0, 1fr); } .founder { max-width: 22rem; } }
+  @media (max-width: 480px) { .values { grid-template-columns: minmax(0, 1fr); } }
+</style>

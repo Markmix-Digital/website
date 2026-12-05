@@ -1,0 +1,176 @@
+import type { Field } from './fields';
+import { HOME_BLOCKS } from '../../content/defaults';
+
+const link: Field[] = [
+  { k: 'label', label: 'Text', type: 'text' },
+  { k: 'href', label: 'Link (e.g. /contact or https://…)', type: 'url' },
+];
+const button = (k: string, label: string): Field => ({ k, label, type: 'group', fields: link });
+
+export const homeSchema: Field[] = [
+  { k: 'hero', label: 'Top of the page', type: 'group', flat: true, open: true, fields: [
+    { k: 'badge', label: 'Small badge above the headline', type: 'text', help: 'Blank hides it.' },
+    { k: 'title', label: 'Headline', type: 'text' },
+    { k: 'titleAccent', label: 'Headline ending (in blue)', type: 'text' },
+    { k: 'subtitle', label: 'Text under the headline', type: 'textarea', rows: 3 },
+    button('primary', 'Main button'),
+    button('secondary', 'Second button'),
+    { k: 'ticker', label: 'Scrolling words (what you do)', type: 'strings' },
+  ] },
+  { k: 'blocks', label: 'Homepage sections (show, hide and reorder)', type: 'sections', options: HOME_BLOCKS, help: 'The top of the page always comes first. Tick what to show and use the arrows to change the order.' },
+  { k: 'stats', label: 'Numbers strip', type: 'list', itemLabel: 'number', titleKey: 'label', fields: [
+    { k: 'value', label: 'Number (e.g. 10+)', type: 'text' }, { k: 'label', label: 'What it counts', type: 'text' },
+  ] },
+  { k: 'sectionText', label: 'Section headings', type: 'group', flat: true, fields: [
+    { k: 'servicesTitle', label: 'Services heading', type: 'text' },
+    { k: 'servicesText', label: 'Services intro', type: 'text' },
+    { k: 'workTitle', label: 'Work heading', type: 'text' },
+    { k: 'workText', label: 'Work intro', type: 'text' },
+  ] },
+  { k: 'ctaBand', label: 'Start-a-project banner', type: 'group', flat: true, fields: [
+    { k: 'ctaTitle', label: 'Heading', type: 'text' },
+    { k: 'ctaText', label: 'Text', type: 'textarea', rows: 2 },
+    button('ctaButton', 'Button'),
+  ] },
+  { k: 'seo', label: 'Google & sharing', type: 'group', flat: true, fields: [
+    { k: 'metaTitle', label: 'Page title in Google (about 60 characters)', type: 'text' },
+    { k: 'metaDescription', label: 'Description in Google (120–160 characters)', type: 'textarea', rows: 2 },
+  ] },
+];
+
+export const servicesSchema: Field[] = [
+  { k: 'title', label: 'Page heading', type: 'text' },
+  { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
+  { k: 'items', label: 'Services', type: 'list', itemLabel: 'service', titleKey: 'title', fields: [
+    { k: 'title', label: 'Name', type: 'text' },
+    { k: 'tagline', label: 'Short line above the name', type: 'text' },
+    { k: 'icon', label: 'Icon (one symbol or emoji)', type: 'text', placeholder: '◆' },
+    { k: 'text', label: 'Description', type: 'textarea', rows: 3 },
+    { k: 'bullets', label: 'What’s included', type: 'strings' },
+    { k: 'from', label: 'Starting price (number only, blank hides it)', type: 'text', placeholder: '1,500' },
+    { k: 'slug', label: 'Link name (letters and dashes, e.g. web-apps)', type: 'text' },
+  ] },
+];
+
+const pkg: Field[] = [
+  { k: 'name', label: 'Package name', type: 'text' },
+  { k: 'price', label: 'Price (number only; blank = “Custom quote”)', type: 'text', placeholder: '2,500' },
+  { k: 'period', label: 'After the price (e.g. /month)', type: 'text' },
+  { k: 'summary', label: 'One-line summary', type: 'text' },
+  { k: 'features', label: 'What’s included', type: 'strings' },
+  { k: 'featured', label: 'Highlight as “Most popular”', type: 'bool' },
+];
+export const pricingSchema: Field[] = [
+  { k: 'title', label: 'Heading', type: 'text' },
+  { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
+  { k: 'currency', label: 'Currency', type: 'text', placeholder: 'GH₵' },
+  { k: 'oneTimeLabel', label: 'Tab name for one-time projects', type: 'text' },
+  { k: 'oneTime', label: 'One-time packages', type: 'list', itemLabel: 'package', titleKey: 'name', fields: pkg },
+  { k: 'monthlyLabel', label: 'Tab name for monthly plans', type: 'text' },
+  { k: 'monthly', label: 'Monthly plans (leave empty to hide the tabs)', type: 'list', itemLabel: 'plan', titleKey: 'name', fields: pkg },
+  { k: 'note', label: 'Small note under the prices', type: 'textarea', rows: 2 },
+];
+
+export const processSchema: Field[] = [
+  { k: 'title', label: 'Heading', type: 'text' },
+  { k: 'intro', label: 'Intro', type: 'text' },
+  { k: 'steps', label: 'Steps', type: 'list', itemLabel: 'step', titleKey: 'title', fields: [
+    { k: 'title', label: 'Step name', type: 'text' }, { k: 'text', label: 'What happens', type: 'textarea', rows: 2 }, { k: 'duration', label: 'When (e.g. Week 1)', type: 'text' },
+  ] },
+  { k: 'promise', label: 'Your promise (shown under the steps)', type: 'textarea', rows: 2 },
+];
+
+export const aboutSchema: Field[] = [
+  { k: 'title', label: 'Page heading', type: 'text' },
+  { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
+  { k: 'story', label: 'Your story', type: 'textarea', rows: 5 },
+  { k: 'founder', label: 'Founder', type: 'group', flat: true, open: true, fields: [
+    { k: 'founderName', label: 'Name', type: 'text' },
+    { k: 'founderRole', label: 'Role', type: 'text' },
+    { k: 'founderPhoto', label: 'Photo (square works best)', type: 'image' },
+    { k: 'founderBio', label: 'Short bio', type: 'textarea', rows: 3 },
+    button('founderLink', 'Link'),
+  ] },
+  { k: 'values', label: 'Values', type: 'list', itemLabel: 'value', titleKey: 'title', fields: [
+    { k: 'title', label: 'Value', type: 'text' }, { k: 'text', label: 'One line', type: 'text' },
+  ] },
+];
+
+export const faqSchema: Field[] = [
+  { k: 'title', label: 'Heading', type: 'text' },
+  { k: 'items', label: 'Questions', type: 'list', itemLabel: 'question', titleKey: 'q', fields: [
+    { k: 'q', label: 'Question', type: 'text' }, { k: 'a', label: 'Answer', type: 'textarea', rows: 3 },
+  ] },
+];
+
+export const contactSchema: Field[] = [
+  { k: 'title', label: 'Page heading', type: 'text' },
+  { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
+  { k: 'promise', label: 'Reply promise (e.g. “We reply within 24 hours”)', type: 'text' },
+  { k: 'projectTypes', label: '“What do you need?” choices', type: 'strings' },
+  { k: 'budgets', label: 'Budget choices', type: 'strings' },
+  { k: 'timelines', label: 'Timeline choices', type: 'strings' },
+  { k: 'thanks', label: 'After sending', type: 'group', flat: true, fields: [
+    { k: 'successTitle', label: 'Thank-you heading', type: 'text' },
+    { k: 'successText', label: 'Thank-you text', type: 'textarea', rows: 2 },
+  ] },
+  { k: 'reply', label: 'Automatic reply email', type: 'group', flat: true, help: 'Sent to the person who filled in the form (needs RESEND_API_KEY). Use {name} and {project_type}. Blank subject = no automatic reply.', fields: [
+    { k: 'autoReplySubject', label: 'Subject', type: 'text' },
+    { k: 'autoReplyBody', label: 'Message', type: 'textarea', rows: 6 },
+  ] },
+];
+
+export const workPageSchema: Field[] = [
+  { k: 'title', label: 'Heading', type: 'text' },
+  { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
+  { k: 'metaDescription', label: 'Description in Google', type: 'textarea', rows: 2 },
+];
+
+export const siteSchema: Field[] = [
+  { k: 'brand', label: 'Name & description', type: 'group', flat: true, open: true, fields: [
+    { k: 'name', label: 'Name', type: 'text' },
+    { k: 'nameAccent', label: 'Name, second word (in blue)', type: 'text' },
+    { k: 'iconText', label: 'Logo letter(s) (also the browser-tab icon)', type: 'text', placeholder: 'M' },
+    { k: 'faviconUrl', label: 'Icon image instead of the letter (square PNG, optional)', type: 'image' },
+    { k: 'tagline', label: 'Tagline', type: 'text' },
+    { k: 'defaultTitle', label: 'Default page title', type: 'text' },
+    { k: 'description', label: 'Default description (Google)', type: 'textarea', rows: 2 },
+  ] },
+  { k: 'nav', label: 'Top menu', type: 'list', itemLabel: 'link', titleKey: 'label', fields: link },
+  button('headerCta', 'Top-right button'),
+  { k: 'contactInfo', label: 'Contact details', type: 'group', flat: true, open: true, help: 'Shown on the contact page. Blank ones are hidden.', fields: [
+    { k: 'email', label: 'Email (quote requests are also sent here)', type: 'text' },
+    { k: 'whatsapp', label: 'WhatsApp number with country code (e.g. +233 24 000 0000)', type: 'text' },
+    { k: 'phone', label: 'Phone', type: 'text' },
+    { k: 'location', label: 'Location', type: 'text' },
+    { k: 'hours', label: 'Working hours', type: 'text' },
+  ] },
+  { k: 'socials', label: 'Social media', type: 'list', itemLabel: 'profile', titleKey: 'label', fields: [
+    { k: 'label', label: 'Name (e.g. Instagram)', type: 'text' }, { k: 'href', label: 'Link', type: 'url' },
+  ] },
+  { k: 'footer', label: 'Footer', type: 'group', flat: true, fields: [
+    { k: 'footerBlurb', label: 'Short line under the logo', type: 'textarea', rows: 2 },
+    { k: 'footerLinks', label: 'Footer links', type: 'list', itemLabel: 'link', titleKey: 'label', fields: link },
+    { k: 'legalLinks', label: 'Small links (Privacy, Terms…)', type: 'list', itemLabel: 'link', titleKey: 'label', fields: link },
+    { k: 'copyrightStartYear', label: 'Copyright start year', type: 'text' },
+    { k: 'copyright', label: 'Copyright text', type: 'text' },
+  ] },
+  { k: 'search', label: 'Search engines & sharing', type: 'group', flat: true, fields: [
+    { k: 'ogImageUrl', label: 'Share image for all pages (1200×630, optional)', type: 'image', help: 'Blank = a branded image is made for each page automatically.' },
+    { k: 'googleVerification', label: 'Google Search Console code', type: 'text', placeholder: 'Paste the code or the whole <meta …> tag' },
+    { k: 'bingVerification', label: 'Bing Webmaster code', type: 'text', placeholder: 'Paste the code or the whole <meta …> tag' },
+  ] },
+];
+
+const colours = (k: 'dark' | 'light', label: string): Field => ({ k, label, type: 'group', open: true, fields: [
+  { k: 'accent', label: 'Brand colour (buttons, links)', type: 'color' },
+  { k: 'bg', label: 'Background', type: 'color' },
+  { k: 'surface', label: 'Cards', type: 'color' },
+  { k: 'text', label: 'Text', type: 'color' },
+  { k: 'muted', label: 'Soft text', type: 'color' },
+] });
+export const themeSchema: Field[] = [
+  { k: 'defaultMode', label: 'What visitors see first', type: 'select', options: [['dark', 'Dark mode'], ['light', 'Light mode'], ['system', 'Follow their device']], help: 'Visitors can still switch with the sun button.' },
+  colours('dark', 'Dark mode'),
+  colours('light', 'Light mode'),
+];
