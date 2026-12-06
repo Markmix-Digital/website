@@ -27,6 +27,8 @@ export interface SiteSettings {
   copyright: string;
   copyrightStartYear: string;
   iconText: string;
+  /** Logo shown in the header and footer; also the browser-tab icon unless faviconUrl is set. */
+  logoUrl: string;
   faviconUrl: string;
   ogImageUrl: string;
   googleVerification: string;
@@ -128,7 +130,7 @@ export const defaults: SiteContent = {
     nameAccent: 'Digital',
     tagline: 'Websites, apps and digital growth from Kumasi, Ghana.',
     defaultTitle: 'Markmix Digital: websites, apps and digital growth',
-    description: 'Markmix Digital builds fast websites, web apps, online radio stations and social media growth for businesses and creators in Ghana and beyond.',
+    description: 'Markmix Digital builds fast websites, web apps and brands for businesses and creators in Ghana and beyond.',
     nav: [
       { label: 'Services', href: '/services' },
       { label: 'Work', href: '/work' },
@@ -162,6 +164,7 @@ export const defaults: SiteContent = {
     copyright: 'Markmix Digital. All rights reserved.',
     copyrightStartYear: '2023',
     iconText: 'M',
+    logoUrl: '/logo.png',
     faviconUrl: '',
     ogImageUrl: '',
     googleVerification: '',
@@ -171,19 +174,19 @@ export const defaults: SiteContent = {
   theme: {
     defaultMode: 'dark',
     dark: { bg: '#070a12', surface: '#0e1322', text: '#e8ecf6', muted: '#9aa4bd', accent: '#3b82f6' },
-    light: { bg: '#f6f8fc', surface: '#ffffff', text: '#101828', muted: '#566079', accent: '#1d5cf5' },
+    light: { bg: '#f3f1ec', surface: '#faf8f4', text: '#1d1e22', muted: '#5d5f67', accent: '#1d5cf5' },
   },
 
   home: {
     metaTitle: 'Markmix Digital: websites, apps and digital growth',
-    metaDescription: 'Fast websites, web apps, online radio and social media growth for businesses and creators. Based in Kumasi, working worldwide.',
+    metaDescription: 'Fast websites, web apps and branding for businesses and creators. Based in Kumasi, working worldwide.',
     badge: 'Now booking new projects',
     title: 'We build digital things',
     titleAccent: 'that work.',
-    subtitle: 'Websites, web apps, online radio and social media for businesses and creators who want to look sharp online and grow, without the tech headache.',
+    subtitle: 'Websites, web apps and branding for businesses and creators who want to look sharp online and grow, without the tech headache.',
     primary: { label: 'Start a project', href: '/contact' },
     secondary: { label: 'See our work', href: '/work' },
-    ticker: ['Websites', 'Web apps', 'Online radio', 'Social media', 'Branding', 'Photography', 'IT support'],
+    ticker: ['Websites', 'Web apps', 'Dashboards', 'Branding', 'SEO', 'Hosting', 'IT support'],
     stats: [
       { value: '2023', label: 'Founded' },
       { value: '10+', label: 'Projects delivered' },
@@ -215,9 +218,7 @@ export const defaults: SiteContent = {
     items: [
       { slug: 'websites', icon: '◧', title: 'Websites', tagline: 'Fast, beautiful, easy to edit', text: 'Business sites, portfolios and landing pages that load instantly, look right on every phone and come with a simple dashboard to edit them yourself.', bullets: ['Responsive design', 'Your own edit dashboard', 'SEO & Google setup', 'Hosting & domain help'], from: '' },
       { slug: 'web-apps', icon: '⌘', title: 'Web apps & tools', tagline: 'Software for how you work', text: 'Booking systems, dashboards, internal tools and customer portals, built to save you time and grow with your business.', bullets: ['Custom features', 'Logins & roles', 'Payments & integrations', 'Ongoing support'], from: '' },
-      { slug: 'online-radio', icon: '◉', title: 'Online radio stations', tagline: 'Go live to the world', text: 'Set up and run an online radio station: streaming, a player for web and phones, scheduling and a station website.', bullets: ['Streaming setup', 'Web & mobile player', 'Station website', 'Management & support'], from: '' },
-      { slug: 'social-media', icon: '✦', title: 'Social media management', tagline: 'Grow your audience', text: 'Content plans, design and posting that grow your audience, increase engagement and turn followers into customers.', bullets: ['Content calendar', 'Post design', 'Community replies', 'Monthly reports'], from: '' },
-      { slug: 'branding', icon: '◆', title: 'Branding & design', tagline: 'Look the part', text: 'Logos, brand colours, flyers and social templates that make your business instantly recognisable.', bullets: ['Logo & identity', 'Flyers & print', 'Social templates', 'Brand guide'], from: '' },
+      { slug: 'branding', icon: '◆', title: 'Branding & design', tagline: 'Look the part', text: 'Logos, brand colours, flyers and print designs that make your business instantly recognisable.', bullets: ['Logo & identity', 'Flyers & print', 'Business cards', 'Brand guide'], from: '' },
       { slug: 'tech-consulting', icon: '⚙', title: 'Tech consulting & IT', tagline: 'Straight answers', text: 'Advice on the right tools, domains, emails, security and devices, plus hands-on setup so everything just works.', bullets: ['Domains & business email', 'Security check-ups', 'Device & network setup', 'Training'], from: '' },
     ],
   },
@@ -234,9 +235,8 @@ export const defaults: SiteContent = {
       { name: 'Web app', price: '', period: '', summary: 'Custom software for your business.', features: ['Logins & user roles', 'Database & admin panel', 'Payments & integrations', 'Training & handover'], featured: false },
     ],
     monthly: [
-      { name: 'Care plan', price: '', period: '/month', summary: 'Keep your site fast, safe and up to date.', features: ['Hosting & backups', 'Security updates', 'Small edits each month', 'Priority support'], featured: false },
-      { name: 'Social growth', price: '', period: '/month', summary: 'Consistent, quality posts that grow your page.', features: ['12 designed posts', 'Content calendar', 'Replies & community', 'Monthly report'], featured: true },
-      { name: 'Radio management', price: '', period: '/month', summary: 'We keep your station on air.', features: ['Stream monitoring', 'Schedule updates', 'Player & site upkeep', 'Support'], featured: false },
+      { name: 'Care plan', price: '', period: '/month', summary: 'Keep your site fast, safe and up to date.', features: ['Hosting & backups', 'Security updates', 'Small edits each month', 'Priority support'], featured: true },
+      { name: 'App support', price: '', period: '/month', summary: 'Ongoing help and improvements for your web app.', features: ['Monitoring & backups', 'Bug fixes', 'Small new features', 'Same-day support'], featured: false },
     ],
     note: 'Prices are starting points. Your quote depends on what you need, and you will always see it in writing first.',
   },
@@ -257,7 +257,7 @@ export const defaults: SiteContent = {
   about: {
     title: 'About Markmix Digital',
     intro: 'We make technology accessible and useful for businesses, creators and communities.',
-    story: 'Markmix Digital started in Kumasi with a simple idea: good digital tools shouldn’t be complicated or out of reach. We build websites, apps, radio stations and social media that help people turn ideas into something real, and we explain everything in plain language along the way.',
+    story: 'Markmix Digital started in Kumasi with a simple idea: good digital tools shouldn’t be complicated or out of reach. We build websites, apps and brands that help people turn ideas into something real, and we explain everything in plain language along the way.',
     founderName: 'Lord Bismark',
     founderRole: 'Founder & CEO',
     founderPhoto: '/founder.webp',
@@ -286,7 +286,7 @@ export const defaults: SiteContent = {
     title: 'Start a project',
     intro: 'Tell us a little about what you need. We’ll reply with a clear plan and price.',
     promise: 'We reply within 24 hours, usually much sooner.',
-    projectTypes: ['Website', 'Web app / tool', 'Online radio', 'Social media', 'Branding & design', 'Tech help / consulting', 'Something else'],
+    projectTypes: ['Website', 'Web app / tool', 'Branding & design', 'Tech help / consulting', 'Something else'],
     budgets: ['Not sure yet', 'Under GH₵ 2,000', 'GH₵ 2,000 – 5,000', 'GH₵ 5,000 – 15,000', 'GH₵ 15,000+'],
     timelines: ['As soon as possible', 'Within a month', 'In 1–3 months', 'Just exploring'],
     successTitle: 'Thanks! We’ve got your request.',
@@ -298,6 +298,6 @@ export const defaults: SiteContent = {
   work_page: {
     title: 'Our work',
     intro: 'Websites, apps and platforms we’ve built for clients and for ourselves.',
-    metaDescription: 'Selected websites, web apps and online radio projects by Markmix Digital.',
+    metaDescription: 'Selected websites and web apps by Markmix Digital.',
   },
 };

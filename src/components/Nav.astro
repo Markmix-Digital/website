@@ -9,7 +9,7 @@ const current = (href: string) => (href !== '/' && (path === href || path.starts
 <header class="site-nav">
   <nav class="wrap" aria-label="Main">
     <a class="brand" href="/" aria-label={`${site.name} ${site.nameAccent}, home`}>
-      <span class="brand-mark" aria-hidden="true">{(site.iconText || site.name[0] || 'M').slice(0, 2)}</span>
+      <span class="brand-mark" aria-hidden="true"><img src={site.logoUrl || '/logo.png'} alt="" width="32" height="32" decoding="async" /></span>
       <span>{site.name} <span class="accent">{site.nameAccent}</span></span>
     </a>
     <ul class="nav-links" id="nav-links">

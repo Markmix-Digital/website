@@ -3,7 +3,7 @@ import type { Service } from '../../content/defaults';
 interface Props { items: Service[]; currency?: string; detailed?: boolean }
 const { items, currency = '', detailed = false } = Astro.props;
 ---
-<div class:list={['services', { detailed }]}>
+<div class:list={['services', { detailed, two: items.length % 3 !== 0 && items.length % 2 === 0 }]}>
   {items.map((s) => (
     <article class="service" id={s.slug} data-reveal>
       <span class="service-icon" aria-hidden="true">{s.icon || '◆'}</span>
@@ -32,6 +32,7 @@ const { items, currency = '', detailed = false } = Astro.props;
   .from strong { color: var(--text-strong); }
   .detailed .btn { align-self: flex-start; margin-top: auto; position: relative; z-index: 1; }
   .detailed .service { padding: 1.75rem; }
+  .services.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (max-width: 960px) { .services { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 640px) { .services { grid-template-columns: minmax(0, 1fr); } }
 </style>

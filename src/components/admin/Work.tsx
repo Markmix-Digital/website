@@ -13,7 +13,7 @@ const blank = (order: number): Project => ({
   slug: '', title: '', category: 'Website', client: '', year: String(new Date().getFullYear()), summary: '', body: '',
   cover_url: '', gallery: [], tags: [], link_url: '', link_label: 'Visit the site', featured: false, published: true, sort_order: order,
 });
-const CATEGORIES = ['Website', 'Web app', 'Online radio', 'Social media', 'Branding', 'Consulting'];
+const CATEGORIES = ['Website', 'Web app', 'Branding', 'Consulting'];
 
 /** Case studies shown on /work and the homepage. */
 export function Work({ editId }: { editId?: string }) {
