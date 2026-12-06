@@ -152,12 +152,18 @@ const graph = noindex ? null : {
         }));
         const nav = document.querySelector<HTMLElement>('.site-nav');
         const menu = document.querySelector<HTMLButtonElement>('[data-menu]');
-        menu?.addEventListener('click', () => {
-          const open = nav?.getAttribute('data-open') !== 'true';
+        const setMenu = (open: boolean) => {
           nav?.setAttribute('data-open', String(open));
-          menu.setAttribute('aria-expanded', String(open));
-        });
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { nav?.setAttribute('data-open', 'false'); menu?.setAttribute('aria-expanded', 'false'); } });
+          menu?.setAttribute('aria-expanded', String(open));
+          menu?.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+          root.classList.toggle('menu-open', open);
+        };
+        menu?.addEventListener('click', () => setMenu(nav?.getAttribute('data-open') !== 'true'));
+        // Close when a link is tapped, on Escape, and if the screen grows past the mobile layout.
+        nav?.querySelectorAll('.nav-links a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav?.getAttribute('data-open') === 'true') { setMenu(false); menu?.focus(); } });
+        matchMedia('(min-width: 861px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
+        window.addEventListener('pageshow', () => setMenu(false));
         const io = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io!.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
         document.querySelectorAll('[data-reveal]').forEach((el) => (io ? io.observe(el) : el.classList.add('in')));
       </script>
