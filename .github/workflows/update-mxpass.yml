@@ -41,7 +41,7 @@ jobs:
           npm test
           npm run build:site
       - name: Copy into the site
-        run: node scripts/sync-mxpass.mjs .mxpass-src/dist-site "$(git -C .mxpass-src rev-parse --short HEAD)"
+        run: node scripts/sync-mxpass.mjs .mxpass-src/dist-site "v$(node -p "require('./.mxpass-src/package.json').version") ($(git -C .mxpass-src rev-parse --short HEAD))"
       - name: Open a pull request if MXPass changed
         env:
           GH_TOKEN: ${{ github.token }}

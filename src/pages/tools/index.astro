@@ -1,11 +1,15 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { getContent } from '../../lib/content';
+import mxpassHtml from '../../vendor/mxpass/index.html?raw';
 
 export const prerender = false;
 const content = await getContent();
 const { tools, site } = content;
 const items = tools.items.filter((t) => t.name && t.href);
+// MXPass's start-up files (main script, styles, fonts), warmed up in the background on this page
+// so the password manager opens instantly when it's clicked.
+const mxpassFiles = [...mxpassHtml.matchAll(/<(?:script|link)[^>]+(?:src|href)="(\/tools\/mxpass\/assets\/[^"]+\.(?:js|css|woff2))"/g)].map((m) => m[1]);
 const base = (Astro.site?.href ?? Astro.url.origin).replace(/\/$/, '');
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -31,7 +35,7 @@ const jsonLd = {
         const external = /^https?:\/\//.test(t.href);
         return (
           <li data-reveal>
-            <a href={t.href} rel={external ? 'noopener' : undefined} data-astro-prefetch={t.href === '/tools/mxpass' || external ? 'false' : undefined}>
+            <a href={t.href} rel={external ? 'noopener' : undefined} data-astro-prefetch={external ? 'false' : undefined}>
               <span class="ico" aria-hidden="true">{t.icon || '◆'}</span>
               {t.tag && <span class="tag">{t.tag}</span>}
               <h2>{t.name}</h2>
@@ -49,6 +53,20 @@ const jsonLd = {
       </div>
     )}
   </section>
+  <script is:inline define:vars={{ mxpassFiles }}>
+    (function () {
+      var c = navigator.connection;
+      if (!mxpassFiles.length || (c && (c.saveData || /2g/.test(c.effectiveType || '')))) return;
+      var warm = function () {
+        mxpassFiles.forEach(function (href) {
+          var l = document.createElement('link');
+          l.rel = 'prefetch'; l.href = href; l.crossOrigin = 'anonymous';
+          document.head.appendChild(l);
+        });
+      };
+      'requestIdleCallback' in window ? requestIdleCallback(warm, { timeout: 2500 }) : setTimeout(warm, 1200);
+    })();
+  </script>
 </Layout>
 
 <style>
