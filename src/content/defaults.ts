@@ -7,9 +7,50 @@ export interface Service { slug: string; icon: string; title: string; tagline: s
 export interface Package { name: string; price: string; period: string; summary: string; features: string[]; featured: boolean }
 export interface Step { title: string; text: string; duration: string }
 
+/**
+ * Settings every page has: what Google and link previews show, whether it's hidden from search
+ * engines, the small label above the heading, and which parts of the page show (and in what order).
+ */
+export interface PageControl {
+  kicker: string;
+  metaTitle: string;
+  metaDescription: string;
+  ogImage: string;
+  noindex: boolean;
+  sections: { id: string; show: boolean }[];
+}
+const page = (kicker: string, sections: string[] = [], hidden: string[] = []): PageControl => ({
+  kicker, metaTitle: '', metaDescription: '', ogImage: '', noindex: false,
+  sections: sections.map((id) => ({ id, show: !hidden.includes(id) })),
+});
+
+/** The parts of each page that can be shown, hidden and reordered in the dashboard. */
+export const PAGE_SECTIONS = {
+  services: { list: 'Services', process: 'How we work', faq: 'Questions', cta: 'Start-a-project banner' },
+  pricing: { packages: 'Packages', faq: 'Questions', cta: 'Start-a-project banner' },
+  about: { about: 'Story, founder & values', process: 'How we work', cta: 'Start-a-project banner' },
+  work_page: { projects: 'Projects', cta: 'Start-a-project banner' },
+  case_study: { cover: 'Cover image', story: 'Case study text', gallery: 'Gallery', tags: 'Tags', more: 'More work', cta: 'Start-a-project banner' },
+  tools: { tools: 'Tools', note: 'Message under the tools' },
+  contact: { details: 'Contact details', whatsapp: 'WhatsApp button' },
+} as const;
+
+/** Email settings (super admin only). Blank = use the Vercel settings (the same ones as lordbismark.me). */
+export interface MailSettings {
+  fromName: string;
+  fromEmail: string;
+  replyTo: string;
+  notifyTo: string[];
+  notifyOnLead: boolean;
+  autoReply: boolean;
+  signature: string;
+}
+
 export interface SiteSettings {
   name: string;
   nameAccent: string;
+  /** How page titles look in Google and browser tabs; {page} is the page's own title. */
+  titleTemplate: string;
   tagline: string;
   defaultTitle: string;
   description: string;
@@ -51,6 +92,7 @@ export const HOME_BLOCKS: Record<HomeBlockId, string> = {
 };
 
 export interface HomeSettings {
+  page: PageControl;
   metaTitle: string;
   metaDescription: string;
   badge: string;
@@ -71,8 +113,9 @@ export interface HomeSettings {
   ctaButton: Link;
 }
 
-export interface ServicesSettings { title: string; intro: string; items: Service[] }
+export interface ServicesSettings { page: PageControl; title: string; intro: string; items: Service[] }
 export interface PricingSettings {
+  page: PageControl;
   title: string;
   intro: string;
   currency: string;
@@ -84,6 +127,7 @@ export interface PricingSettings {
 }
 export interface ProcessSettings { title: string; intro: string; steps: Step[]; promise: string }
 export interface AboutSettings {
+  page: PageControl;
   title: string;
   intro: string;
   story: string;
@@ -96,6 +140,7 @@ export interface AboutSettings {
 }
 export interface FaqSettings { title: string; items: { q: string; a: string }[] }
 export interface ContactSettings {
+  page: PageControl;
   title: string;
   intro: string;
   promise: string;
@@ -107,13 +152,16 @@ export interface ContactSettings {
   autoReplySubject: string;
   autoReplyBody: string;
 }
-export interface WorkPageSettings { title: string; intro: string; metaDescription: string }
+export interface WorkPageSettings { page: PageControl; title: string; intro: string; metaDescription: string; emptyText: string; allLabel: string }
+export interface CaseStudySettings { page: PageControl; backLabel: string; moreTitle: string; moreLink: string; defaultLinkLabel: string; factClient: string; factType: string; factYear: string }
+export interface NotFoundSettings { kicker: string; title: string; text: string; primary: Link; secondary: Link }
 export interface Tool { name: string; href: string; text: string; icon: string; tag: string }
-export interface ToolsSettings { title: string; intro: string; metaDescription: string; note: string; items: Tool[] }
+export interface ToolsSettings { page: PageControl; title: string; intro: string; badge: string; metaDescription: string; note: string; noteButton: Link; items: Tool[] }
 
 export interface SiteContent {
   site: SiteSettings;
   theme: ThemeSettings;
+  mail: MailSettings;
   home: HomeSettings;
   services: ServicesSettings;
   pricing: PricingSettings;
@@ -122,15 +170,20 @@ export interface SiteContent {
   faq: FaqSettings;
   contact: ContactSettings;
   work_page: WorkPageSettings;
+  case_study: CaseStudySettings;
   tools: ToolsSettings;
+  notfound: NotFoundSettings;
 }
 export type SettingsKey = keyof SiteContent;
-export const SETTINGS_KEYS: SettingsKey[] = ['site', 'theme', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'tools'];
+export const SETTINGS_KEYS: SettingsKey[] = ['site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound'];
+/** Only the super admin can change these (they could break the whole site). Must match mm_core_key() in markmix.sql. */
+export const CORE_KEYS: SettingsKey[] = ['site', 'theme', 'mail'];
 
 export const defaults: SiteContent = {
   site: {
     name: 'Markmix',
     nameAccent: 'Digital',
+    titleTemplate: '{page} | Markmix Digital',
     tagline: 'Websites, apps and digital growth from Kumasi, Ghana.',
     defaultTitle: 'Markmix Digital: websites, apps and digital growth',
     description: 'Markmix Digital builds fast websites, web apps and brands for businesses and creators in Ghana and beyond.',
@@ -149,8 +202,6 @@ export const defaults: SiteContent = {
     hours: 'Mon–Sat, 8am–6pm GMT',
     socials: [
       { label: 'Instagram', href: 'https://instagram.com/markmixhq' },
-      { label: 'X', href: 'https://x.com/onebismark_' },
-      { label: 'Facebook', href: 'https://facebook.com/onebismark' },
       { label: 'GitHub', href: 'https://github.com/markmix-digital' },
     ],
     footerBlurb: 'A small digital studio that makes technology simple, useful and good-looking.',
@@ -182,7 +233,18 @@ export const defaults: SiteContent = {
     light: { bg: '#f3f1ec', surface: '#faf8f4', text: '#1d1e22', muted: '#5d5f67', accent: '#1d5cf5' },
   },
 
+  mail: {
+    fromName: 'Markmix Digital',
+    fromEmail: '',
+    replyTo: '',
+    notifyTo: [],
+    notifyOnLead: true,
+    autoReply: true,
+    signature: 'Markmix Digital',
+  },
+
   home: {
+    page: page(''),
     metaTitle: 'Markmix Digital: websites, apps and digital growth',
     metaDescription: 'Fast websites, web apps and branding for businesses and creators. Based in Kumasi, working worldwide.',
     badge: 'Now booking new projects',
@@ -218,6 +280,7 @@ export const defaults: SiteContent = {
   },
 
   services: {
+    page: page('Services', ['list', 'process', 'faq', 'cta'], ['faq']),
     title: 'Services',
     intro: 'Everything you need to show up well online, from a first website to a full digital presence.',
     items: [
@@ -229,6 +292,7 @@ export const defaults: SiteContent = {
   },
 
   pricing: {
+    page: page('Pricing', ['packages', 'faq', 'cta']),
     title: 'Simple, honest pricing',
     intro: 'Clear starting prices. Every project gets a written quote before work begins, with no hidden fees.',
     currency: 'GH₵',
@@ -260,6 +324,7 @@ export const defaults: SiteContent = {
   },
 
   about: {
+    page: page('About', ['about', 'process', 'cta']),
     title: 'About Markmix Digital',
     intro: 'We make technology accessible and useful for businesses, creators and communities.',
     story: 'Markmix Digital started in Kumasi with a simple idea: good digital tools shouldn’t be complicated or out of reach. We build websites, apps and brands that help people turn ideas into something real, and we explain everything in plain language along the way.',
@@ -288,6 +353,7 @@ export const defaults: SiteContent = {
   },
 
   contact: {
+    page: page('Contact', ['details', 'whatsapp']),
     title: 'Start a project',
     intro: 'Tell us a little about what you need. We’ll reply with a clear plan and price.',
     promise: 'We reply within 24 hours, usually much sooner.',
@@ -301,17 +367,40 @@ export const defaults: SiteContent = {
   },
 
   work_page: {
+    page: page('Work', ['projects', 'cta']),
     title: 'Our work',
     intro: 'Websites, apps and platforms we’ve built for clients and for ourselves.',
     metaDescription: 'Selected websites and web apps by Markmix Digital.',
+    emptyText: 'Projects are on their way.',
+    allLabel: 'All',
+  },
+  case_study: {
+    page: page('Case study', ['cover', 'story', 'gallery', 'tags', 'more', 'cta']),
+    backLabel: '← All work',
+    moreTitle: 'More work',
+    moreLink: 'All projects →',
+    defaultLinkLabel: 'Visit project',
+    factClient: 'Client',
+    factType: 'Type',
+    factYear: 'Year',
+  },
+  notfound: {
+    kicker: '404',
+    title: 'This page doesn’t exist',
+    text: 'It may have moved, or the link has a typo. Try one of these instead.',
+    primary: { label: 'Go home', href: '/' },
+    secondary: { label: 'Contact us', href: '/contact' },
   },
   tools: {
+    page: page('Tools', ['tools', 'note']),
     title: 'Free tools',
+    badge: 'Free · Private · Runs in your browser',
     intro: 'Handy utilities we built and share for free. Everything runs in your browser, so your files and passwords never leave your device.',
-    metaDescription: 'Free, private browser tools from Markmix Digital: MXPass password manager, QR code generator, ZIP creator and extractor, file converter and age calculator. Nothing is uploaded.',
+    metaDescription: 'Free, private browser tools from Markmix Digital: QR code generator, file converter, ZIP creator and extractor, age calculator and the MXPass password manager. Nothing is uploaded.',
     note: 'No sign-up, no ads, nothing uploaded. Need a tool like this for your business? We can build it.',
+    noteButton: { label: 'Talk to us', href: '/contact?type=Web%20app%20%2F%20tool' },
     items: [
-      { name: 'MXPass', href: '/tools/mxpass', text: 'A private, offline password manager. Works with KeePass files and keeps everything on your device.', icon: '🔐', tag: 'Security' },
+      { name: 'MXPass', href: 'https://lordbismark.me/mxpass', text: 'A private, offline password manager. Works with KeePass files and keeps everything on your device.', icon: '🔐', tag: 'Security' },
       { name: 'QR Code Generator', href: '/tools/qr-code-generator', text: 'Clean QR codes for links, text, email and phone numbers. Download as PNG.', icon: '▦', tag: 'Create' },
       { name: 'File Converter', href: '/tools/file-converter', text: 'Convert images to PNG, JPG, WebP or AVIF, resize them and shrink file sizes.', icon: '⇄', tag: 'Images' },
       { name: 'ZIP Creator', href: '/tools/zip-creator', text: 'Bundle files into a ZIP archive right in your browser.', icon: '🗜', tag: 'Files' },

@@ -1,4 +1,5 @@
 import { db } from './db';
+import { api } from './runtime';
 
 /**
  * Ask the site to refresh its cached pages right away.
@@ -9,7 +10,7 @@ export async function publish(changedPaths: string[] = []): Promise<string> {
   try {
     const { data } = await db()!.auth.getSession();
     const token = data.session?.access_token;
-    const res = await fetch('/api/revalidate', {
+    const res = await fetch(api('/api/revalidate'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ paths: changedPaths }),

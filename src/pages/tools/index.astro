@@ -1,15 +1,15 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { getContent } from '../../lib/content';
-import mxpassHtml from '../../vendor/mxpass/index.html?raw';
+import { pageInfo, shownSections } from '../../lib/page';
+import { defaults } from '../../content/defaults';
 
 export const prerender = false;
 const content = await getContent();
 const { tools, site } = content;
+const info = pageInfo(content, tools.page, tools.title, tools.metaDescription || tools.intro);
+const show = new Set(shownSections(tools.page, defaults.tools.page));
 const items = tools.items.filter((t) => t.name && t.href);
-// MXPass's start-up files (main script, styles, fonts), warmed up in the background on this page
-// so the password manager opens instantly when it's clicked.
-const mxpassFiles = [...mxpassHtml.matchAll(/<(?:script|link)[^>]+(?:src|href)="(\/tools\/mxpass\/assets\/[^"]+\.(?:js|css|woff2))"/g)].map((m) => m[1]);
 const base = (Astro.site?.href ?? Astro.url.origin).replace(/\/$/, '');
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -21,16 +21,16 @@ const jsonLd = {
   })),
 };
 ---
-<Layout title={`${tools.title} | ${site.name} ${site.nameAccent}`} description={tools.metaDescription} content={content} ogKicker="Tools" jsonLd={jsonLd}>
+<Layout title={info.title} description={info.description} noindex={info.noindex} ogImageUrl={info.ogImageUrl} content={content} ogKicker={info.kicker || 'Tools'} jsonLd={jsonLd}>
   <section class="page-head wrap">
-    <p class="kicker">Tools</p>
+    {info.kicker && <p class="kicker">{info.kicker}</p>}
     <h1>{tools.title}</h1>
     {tools.intro && <p class="lead">{tools.intro}</p>}
-    <p class="badge"><span class="dot" aria-hidden="true"></span>Free · Private · Runs in your browser</p>
+    {tools.badge && <p class="badge"><span class="dot" aria-hidden="true"></span>{tools.badge}</p>}
   </section>
 
   <section class="section wrap">
-    <ul class="tools">
+    {show.has('tools') && <ul class="tools">
       {items.map((t) => {
         const external = /^https?:\/\//.test(t.href);
         return (
@@ -45,29 +45,14 @@ const jsonLd = {
           </li>
         );
       })}
-    </ul>
-    {tools.note && (
+    </ul>}
+    {show.has('note') && tools.note && (
       <div class="note-band">
         <p>{tools.note}</p>
-        <a class="btn btn-primary" href="/contact?type=Web%20app%20%2F%20tool">Talk to us</a>
+        {tools.noteButton?.label && <a class="btn btn-primary" href={tools.noteButton.href}>{tools.noteButton.label}</a>}
       </div>
     )}
   </section>
-  <script is:inline define:vars={{ mxpassFiles }}>
-    (function () {
-      var c = navigator.connection;
-      if (!mxpassFiles.length || (c && (c.saveData || (c.effectiveType && c.effectiveType !== '4g')))) return;
-      var warm = function () {
-        mxpassFiles.forEach(function (href) {
-          var l = document.createElement('link');
-          l.rel = 'prefetch'; l.href = href; l.crossOrigin = 'anonymous';
-          document.head.appendChild(l);
-        });
-      };
-      var later = function () { 'requestIdleCallback' in window ? requestIdleCallback(warm, { timeout: 3000 }) : setTimeout(warm, 1500); };
-      document.readyState === 'complete' ? later() : addEventListener('load', later, { once: true });
-    })();
-  </script>
 </Layout>
 
 <style>

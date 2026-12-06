@@ -7,10 +7,11 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "npm run build:embed && astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "node tests/markmix-db.test.mjs"
+    "test": "node tests/markmix-db.test.mjs",
+    "build:embed": "vite build -c vite.embed.config.mjs"
   },
   "dependencies": {
     "@astrojs/preact": "^6.1.6",

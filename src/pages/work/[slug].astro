@@ -4,43 +4,47 @@ import ProjectCard from '../../components/blocks/ProjectCard.astro';
 import CtaBand from '../../components/blocks/CtaBand.astro';
 import { getContent, getProject, getProjects } from '../../lib/content';
 import { renderMarkdown } from '../../lib/markdown';
+import { pageInfo, shownSections } from '../../lib/page';
+import { defaults } from '../../content/defaults';
 export const prerender = false;
 const slug = Astro.params.slug ?? '';
 const [content, project, all] = await Promise.all([getContent(), getProject(slug), getProjects()]);
 if (!project) return Astro.rewrite('/404');
-const { home, site } = content;
+const { home, site, case_study: cs } = content;
+const show = new Set(shownSections(cs.page, defaults.case_study.page));
+const info = pageInfo(content, { ...cs.page, metaTitle: project.seo_title || '', metaDescription: project.seo_description || '' }, project.title, project.summary);
 const others = all.filter((p) => p.slug !== project.slug).slice(0, 2);
 const html = project.body ? renderMarkdown(project.body) : '';
 const base = (Astro.site?.href ?? '').replace(/\/$/, '');
 const ld = { '@type': 'CreativeWork', name: project.title, description: project.summary, image: project.cover_url || undefined, url: `${base}/work/${project.slug}`, creator: { '@id': `${base}/#org` }, dateCreated: project.year || undefined, keywords: project.tags.join(', ') || undefined };
 const ext = (h: string) => (/^https?:/.test(h) ? 'noopener' : undefined);
-const facts = [['Client', project.client], ['Type', project.category], ['Year', project.year]].filter(([, v]) => v);
+const facts = [[cs.factClient, project.client], [cs.factType, project.category], [cs.factYear, project.year]].filter(([k, v]) => k && v);
 ---
-<Layout title={`${project.title} | ${site.name} ${site.nameAccent}`} description={project.summary} content={content} jsonLd={ld} ogKicker={project.category || 'Case study'} ogImageUrl={project.cover_url || undefined} ogType="article">
+<Layout title={info.title} description={info.description} noindex={info.noindex || project.noindex} content={content} jsonLd={ld} ogKicker={project.category || info.kicker || 'Case study'} ogImageUrl={project.cover_url || info.ogImageUrl} ogType="article">
   <article>
     <header class="page-head wrap">
-      <a class="back" href="/work">← All work</a>
+      {cs.backLabel && <a class="back" href="/work">{cs.backLabel}</a>}
       <h1>{project.title}</h1>
       {project.summary && <p class="lead">{project.summary}</p>}
       <div class="meta">
         {facts.length > 0 && <dl>{facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
-        {project.link_url && <a class="btn btn-primary btn-sm" href={project.link_url} rel={ext(project.link_url)}>{project.link_label || 'Visit project'} ↗</a>}
+        {project.link_url && <a class="btn btn-primary btn-sm" href={project.link_url} rel={ext(project.link_url)}>{project.link_label || cs.defaultLinkLabel || 'Visit project'} ↗</a>}
       </div>
     </header>
-    {project.cover_url && <div class="wrap cover"><img src={project.cover_url} alt={project.title} width="1600" height="1000" fetchpriority="high" /></div>}
-    {html && <div class="wrap narrow prose body" set:html={html} />}
-    {project.gallery.length > 0 && (
+    {show.has('cover') && project.cover_url && <div class="wrap cover"><img src={project.cover_url} alt={project.title} width="1600" height="1000" fetchpriority="high" /></div>}
+    {show.has('story') && html && <div class="wrap narrow prose body" set:html={html} />}
+    {show.has('gallery') && project.gallery.length > 0 && (
       <div class="wrap gallery">{project.gallery.map((g) => <img src={g} alt="" width="960" height="600" loading="lazy" decoding="async" />)}</div>
     )}
-    {project.tags.length > 0 && <ul class="wrap narrow tags">{project.tags.map((t) => <li>{t}</li>)}</ul>}
+    {show.has('tags') && project.tags.length > 0 && <ul class="wrap narrow tags">{project.tags.map((t) => <li>{t}</li>)}</ul>}
   </article>
-  {others.length > 0 && (
+  {show.has('more') && others.length > 0 && (
     <section class="section wrap" aria-labelledby="more-h">
-      <header class="section-head"><h2 id="more-h">More work</h2><a class="link-more" href="/work">All projects →</a></header>
+      <header class="section-head"><h2 id="more-h">{cs.moreTitle}</h2>{cs.moreLink && <a class="link-more" href="/work">{cs.moreLink}</a>}</header>
       <div class="more">{others.map((p) => <ProjectCard project={p} />)}</div>
     </section>
   )}
-  <CtaBand title={home.ctaTitle} text={home.ctaText} button={home.ctaButton} whatsapp={site.whatsapp} />
+  {show.has('cta') && <CtaBand title={home.ctaTitle} text={home.ctaText} button={home.ctaButton} whatsapp={site.whatsapp} />}
 </Layout>
 <style>
   .back { font-size: .9rem; text-decoration: none; color: var(--muted); }

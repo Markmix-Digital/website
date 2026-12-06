@@ -3,29 +3,34 @@ import Layout from '../../layouts/Layout.astro';
 import ProjectCard from '../../components/blocks/ProjectCard.astro';
 import CtaBand from '../../components/blocks/CtaBand.astro';
 import { getContent, getProjects } from '../../lib/content';
+import { pageInfo, shownSections } from '../../lib/page';
+import { defaults } from '../../content/defaults';
 export const prerender = false;
 const [content, projects] = await Promise.all([getContent(), getProjects()]);
 const { work_page: page, home, site } = content;
+const info = pageInfo(content, page.page, page.title, page.metaDescription || page.intro);
+const sections = shownSections(page.page, defaults.work_page.page);
 const categories = [...new Set(projects.map((p) => p.category).filter(Boolean))];
 ---
-<Layout title={`${page.title} | ${site.name} ${site.nameAccent}`} description={page.metaDescription || page.intro} content={content} ogKicker="Work">
+<Layout title={info.title} description={info.description} noindex={info.noindex} ogImageUrl={info.ogImageUrl} content={content} ogKicker={info.kicker || 'Work'}>
   <header class="page-head wrap">
-    <p class="kicker">Work</p>
+    {info.kicker && <p class="kicker">{info.kicker}</p>}
     <h1>{page.title}</h1>
-    <p class="lead">{page.intro}</p>
+    {page.intro && <p class="lead">{page.intro}</p>}
   </header>
+  {sections.map((id) => id === 'projects' ? (
   <section class="section wrap" style="padding-top:2rem">
     {categories.length > 1 && (
       <div class="filters" role="group" aria-label="Filter by type" data-filters>
-        <button aria-pressed="true" data-cat="">All</button>
+        <button aria-pressed="true" data-cat="">{page.allLabel || 'All'}</button>
         {categories.map((c) => <button aria-pressed="false" data-cat={c}>{c}</button>)}
       </div>
     )}
     {projects.length === 0
-      ? <p class="muted">Projects are on their way.</p>
+      ? <p class="muted">{page.emptyText}</p>
       : <div class="grid">{projects.map((p) => <div data-cat={p.category}><ProjectCard project={p} /></div>)}</div>}
   </section>
-  <CtaBand title={home.ctaTitle} text={home.ctaText} button={home.ctaButton} whatsapp={site.whatsapp} />
+  ) : id === 'cta' ? <CtaBand title={home.ctaTitle} text={home.ctaText} button={home.ctaButton} whatsapp={site.whatsapp} /> : null)}
 </Layout>
 <script>
   const box = document.querySelector('[data-filters]');

@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { serviceClient } from '../../lib/supabase';
 import { listPages } from '../../lib/content';
-import { json } from '../../lib/api';
+import { corsJson, preflight } from '../../lib/api';
 import { isAdminToken, bearer } from '../../lib/admin-auth';
 
 export const prerender = false;
@@ -11,7 +11,9 @@ export const prerender = false;
  * instead of waiting for the 60-second cache to expire.
  * Needs ISR_BYPASS_TOKEN (any random string of 32+ characters) set in Vercel.
  */
+export const OPTIONS: APIRoute = ({ request }) => preflight(request);
 export const POST: APIRoute = async ({ request, site }) => {
+  const json = (body: unknown, status = 200) => corsJson(request, body, status);
   if (!(await isAdminToken(bearer(request)))) return json({ error: 'Unauthorized' }, 401);
   const origin = new URL(request.url).origin || site?.origin || '';
   const token = import.meta.env.ISR_BYPASS_TOKEN as string | undefined;
@@ -20,7 +22,7 @@ export const POST: APIRoute = async ({ request, site }) => {
   if (!db) return json({ error: 'Not configured' }, 503);
   const [pages, { data: projects }] = await Promise.all([listPages(), db.from('mm_projects').select('slug')]);
   const paths = [...new Set([
-    '/', '/services', '/work', '/pricing', '/about', '/contact', '/tools', '/sitemap-index.xml', '/site.webmanifest',
+    '/', '/services', '/work', '/pricing', '/about', '/contact', '/tools', '/404', '/sitemap-index.xml', '/site.webmanifest',
     ...pages.map((p) => `/${p.slug}`),
     ...(projects ?? []).map((p: { slug: string }) => `/work/${p.slug}`),
   ])];

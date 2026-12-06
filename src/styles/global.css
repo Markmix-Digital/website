@@ -1,9 +1,6 @@
 /* ── Markmix Digital: design system ──
    Colours come from the dashboard (Colours); these are the built-in values. */
-@import '@fontsource-variable/inter/wght.css';
-@import '@fontsource/space-grotesk/500.css';
-@import '@fontsource/space-grotesk/700.css';
-@import '@fontsource/jetbrains-mono/400.css';
+/* Fonts are loaded in fonts.css (the website), not here, so the embedded dashboard stays small. */
 
 :root {
   --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;

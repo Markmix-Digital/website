@@ -2,12 +2,13 @@
 import Layout from '../layouts/Layout.astro';
 import { getContent, getPage } from '../lib/content';
 import { renderMarkdown } from '../lib/markdown';
+import { pageInfo } from '../lib/page';
 export const prerender = false;
 const [content, page] = await Promise.all([getContent(), getPage(Astro.params.slug ?? '')]);
 if (!page) return Astro.rewrite('/404');
-const { site } = content;
+const info = pageInfo(content, { metaTitle: page.seo_title, ogImage: page.og_image }, page.title, page.description || page.title);
 ---
-<Layout title={`${page.title} | ${site.name} ${site.nameAccent}`} description={page.description || page.title} noindex={page.noindex} content={content}>
+<Layout title={info.title} description={info.description} noindex={page.noindex} ogImageUrl={info.ogImageUrl} content={content}>
   <header class="page-head wrap narrow">
     <h1>{page.title}</h1>
     {page.description && <p class="lead">{page.description}</p>}

@@ -7,7 +7,7 @@ This site shares the **same Supabase project as lordbismark.me**, so your dashbo
 1. Open [Supabase](https://supabase.com/dashboard) → your lordbismark.me project → **SQL Editor** → **New query**.
 2. Paste everything from [`supabase/markmix.sql`](supabase/markmix.sql) and click **Run**.
 
-It creates `mm_settings`, `mm_projects`, `mm_pages` and `mm_leads` with the right permissions and adds four starter projects plus Privacy and Terms pages. It's safe to run again later; it never deletes anything.
+It creates the Markmix tables (settings, projects, pages, leads, admins and the change log) with the right permissions, and adds starter projects plus Privacy and Terms pages. It's safe to run again later; it never deletes anything. **Run it again whenever this repo's `markmix.sql` changes** (each pull request says so).
 
 ## 2. Put the site on Vercel (5 minutes)
 
@@ -26,6 +26,9 @@ It creates `mm_settings`, `mm_projects`, `mm_pages` and `mm_leads` with the righ
    | `ISR_BYPASS_TOKEN` | any random 32+ character string (makes **Publish** instant) |
    | `PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | optional: same as lordbismark.me, after adding the Vercel address to that Turnstile widget's hostnames |
    | `PUBLIC_GITHUB_LOGIN` | optional: `onebismark` for "Continue with GitHub" |
+   | `ADMIN_ORIGINS` | optional: sites allowed to run the dashboard from elsewhere. Default `https://ctrl.lordbismark.me,https://lordbismark.me` |
+
+   The email settings can also be changed later in **Dashboard → Email** (anything left blank there uses these Vercel values).
 
 4. Click **Deploy**.
 
@@ -45,7 +48,14 @@ https://markmix-digital.vercel.app/**
 - Open `https://markmix-digital.vercel.app/dashboard` and sign in with your lordbismark.me dashboard account.
 - Send yourself a test request from `/contact`. It should appear under **Leads** and in your inbox.
 
-## 5. Fill in your details
+## 5. Your two dashboards
+
+- **You (super admin):** open **ctrl.lordbismark.me/md**. It's the full Markmix dashboard inside your lordbismark.me dashboard, with a switch at the top of the menu to go back and forth. No second sign-in. You can also use `markmix-digital.vercel.app/dashboard` with the same account.
+- **Your admins:** add people in **Dashboard → Admins** (name + email). They get an invite email, choose a password and sign in at **markmix-digital.vercel.app/dashboard**. They can edit all the content, projects, pages, media and leads, but not Site & footer, Colours, Email, Admins or the change log, and they never see lordbismark.me.
+- **Change log:** every change by anyone is in **Dashboard → Change log** (only you can see it), with before/after values and an **Undo** button. Nothing needs your approval.
+- Invite emails come from Supabase (Authentication → Emails), the same as password resets.
+
+## 6. Fill in your details
 
 In the dashboard:
 
@@ -54,15 +64,12 @@ In the dashboard:
 - **Work:** add cover images and the full story for each project.
 - **About:** your photo and story.
 
-## Free tools and MXPass updates
+## Free tools
 
-The free tools at `/tools` run entirely in the browser and need no setup. MXPass (`/tools/mxpass`) is copied from **onebismark/onebismark-mxpass**. The **Update MXPass** GitHub Action checks for a new version every day and opens a pull request when there is one.
-
-- Allow it once: GitHub → this repo → **Settings → Actions → General → Workflow permissions** → tick **Allow GitHub Actions to create and approve pull requests**.
-- If the MXPass repo is private, create a fine-grained token with read access to it (GitHub → Settings → Developer settings → Fine-grained tokens) and save it in this repo as the Actions secret **MXPASS_TOKEN**.
+The free tools at `/tools` run entirely in the browser and need no setup. MXPass stays on lordbismark.me (lordbismark.me/mxpass); the Tools page links to it, and old `/tools/mxpass` links here redirect there.
 
 ## Later: a custom domain
 
-Add the domain in Vercel → Project → **Domains**, set `SITE_URL` to it (e.g. `https://markmix.com`), add `https://markmix.com/**` to the Supabase redirect URLs, and redeploy.
+Add the domain in Vercel → Project → **Domains**, set `SITE_URL` to it (e.g. `https://markmix.com`), add `https://markmix.com/**` to the Supabase redirect URLs, and redeploy. Then, in the **lordbismark.me** Vercel project, set `PUBLIC_MARKMIX_URL` to the new address and redeploy it too (it's used for the /md dashboard and the links to Markmix).
 
 To put the dashboard on its own subdomain (like ctrl.lordbismark.me), add that subdomain in Vercel too and set `DASHBOARD_HOST` to it.
