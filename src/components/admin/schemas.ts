@@ -126,6 +126,20 @@ export const workPageSchema: Field[] = [
   { k: 'metaDescription', label: 'Description in Google', type: 'textarea', rows: 2 },
 ];
 
+export const toolsSchema: Field[] = [
+  { k: 'title', label: 'Heading', type: 'text' },
+  { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
+  { k: 'items', label: 'Tools', type: 'list', itemLabel: 'tool', titleKey: 'name', help: 'Use the arrows to change the order. A link can go to one of the built-in tools (e.g. /tools/mxpass) or any website.', fields: [
+    { k: 'name', label: 'Name', type: 'text' },
+    { k: 'text', label: 'What it does (one or two sentences)', type: 'textarea', rows: 2 },
+    { k: 'href', label: 'Link', type: 'url', placeholder: '/tools/… or https://…' },
+    { k: 'icon', label: 'Icon (one symbol or emoji)', type: 'text', placeholder: '◆' },
+    { k: 'tag', label: 'Small label (e.g. Files)', type: 'text' },
+  ] },
+  { k: 'note', label: 'Message under the tools (blank hides it)', type: 'textarea', rows: 2 },
+  { k: 'metaDescription', label: 'Description in Google', type: 'textarea', rows: 2 },
+];
+
 export const siteSchema: Field[] = [
   { k: 'brand', label: 'Name & description', type: 'group', flat: true, open: true, fields: [
     { k: 'name', label: 'Name', type: 'text' },

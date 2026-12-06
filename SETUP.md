@@ -54,6 +54,13 @@ In the dashboard:
 - **Work:** add cover images and the full story for each project.
 - **About:** your photo and story.
 
+## Free tools and MXPass updates
+
+The free tools at `/tools` run entirely in the browser and need no setup. MXPass (`/tools/mxpass`) is copied from **onebismark/onebismark-mxpass**. The **Update MXPass** GitHub Action checks for a new version every day and opens a pull request when there is one.
+
+- Allow it once: GitHub → this repo → **Settings → Actions → General → Workflow permissions** → tick **Allow GitHub Actions to create and approve pull requests**.
+- If the MXPass repo is private, create a fine-grained token with read access to it (GitHub → Settings → Developer settings → Fine-grained tokens) and save it in this repo as the Actions secret **MXPASS_TOKEN**.
+
 ## Later: a custom domain
 
 Add the domain in Vercel → Project → **Domains**, set `SITE_URL` to it (e.g. `https://markmix.com`), add `https://markmix.com/**` to the Supabase redirect URLs, and redeploy.
