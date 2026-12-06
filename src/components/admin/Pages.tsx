@@ -5,7 +5,7 @@ import { siteUrl } from './hosts';
 import { useUnsaved, confirmLeave } from './unsaved';
 
 interface Page { slug: string; title: string; description: string; body: string; published: boolean; noindex: boolean; sort_order: number; updated_at?: string }
-const RESERVED = ['work', 'services', 'pricing', 'about', 'contact', 'dashboard', 'api', 'admin', '404'];
+const RESERVED = ['work', 'services', 'pricing', 'about', 'contact', 'tools', 'dashboard', 'api', 'admin', '404'];
 
 /** Simple extra pages such as /privacy and /terms, written in Markdown. */
 export function Pages({ editId }: { editId?: string }) {

@@ -108,6 +108,8 @@ export interface ContactSettings {
   autoReplyBody: string;
 }
 export interface WorkPageSettings { title: string; intro: string; metaDescription: string }
+export interface Tool { name: string; href: string; text: string; icon: string; tag: string }
+export interface ToolsSettings { title: string; intro: string; metaDescription: string; note: string; items: Tool[] }
 
 export interface SiteContent {
   site: SiteSettings;
@@ -120,9 +122,10 @@ export interface SiteContent {
   faq: FaqSettings;
   contact: ContactSettings;
   work_page: WorkPageSettings;
+  tools: ToolsSettings;
 }
 export type SettingsKey = keyof SiteContent;
-export const SETTINGS_KEYS: SettingsKey[] = ['site', 'theme', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page'];
+export const SETTINGS_KEYS: SettingsKey[] = ['site', 'theme', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'tools'];
 
 export const defaults: SiteContent = {
   site: {
@@ -135,6 +138,7 @@ export const defaults: SiteContent = {
       { label: 'Services', href: '/services' },
       { label: 'Work', href: '/work' },
       { label: 'Pricing', href: '/pricing' },
+      { label: 'Tools', href: '/tools' },
       { label: 'About', href: '/about' },
     ],
     headerCta: { label: 'Get a quote', href: '/contact' },
@@ -154,6 +158,7 @@ export const defaults: SiteContent = {
       { label: 'Services', href: '/services' },
       { label: 'Work', href: '/work' },
       { label: 'Pricing', href: '/pricing' },
+      { label: 'Tools', href: '/tools' },
       { label: 'About', href: '/about' },
       { label: 'Contact', href: '/contact' },
     ],
@@ -299,5 +304,19 @@ export const defaults: SiteContent = {
     title: 'Our work',
     intro: 'Websites, apps and platforms we’ve built for clients and for ourselves.',
     metaDescription: 'Selected websites and web apps by Markmix Digital.',
+  },
+  tools: {
+    title: 'Free tools',
+    intro: 'Handy utilities we built and share for free. Everything runs in your browser, so your files and passwords never leave your device.',
+    metaDescription: 'Free, private browser tools from Markmix Digital: MXPass password manager, QR code generator, ZIP creator and extractor, file converter and age calculator. Nothing is uploaded.',
+    note: 'No sign-up, no ads, nothing uploaded. Need a tool like this for your business? We can build it.',
+    items: [
+      { name: 'MXPass', href: '/tools/mxpass', text: 'A private, offline password manager. Works with KeePass files and keeps everything on your device.', icon: '🔐', tag: 'Security' },
+      { name: 'QR Code Generator', href: '/tools/qr-code-generator', text: 'Clean QR codes for links, text, email and phone numbers. Download as PNG.', icon: '▦', tag: 'Create' },
+      { name: 'File Converter', href: '/tools/file-converter', text: 'Convert images to PNG, JPG, WebP or AVIF, resize them and shrink file sizes.', icon: '⇄', tag: 'Images' },
+      { name: 'ZIP Creator', href: '/tools/zip-creator', text: 'Bundle files into a ZIP archive right in your browser.', icon: '🗜', tag: 'Files' },
+      { name: 'ZIP Extractor', href: '/tools/zip-extractor', text: 'Open ZIP archives and download any file inside.', icon: '📂', tag: 'Files' },
+      { name: 'Age Calculator', href: '/tools/age-calculator', text: 'Your exact age in years, months and days, and your next birthday.', icon: '⏳', tag: 'Everyday' },
+    ],
   },
 };

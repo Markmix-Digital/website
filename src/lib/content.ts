@@ -35,7 +35,7 @@ export interface SitePage {
 }
 
 /** Addresses that belong to code, so a dashboard page can't take them. */
-export const RESERVED_SLUGS = ['', 'index', 'api', 'dashboard', 'services', 'work', 'pricing', 'about', 'contact', '404', '_astro', '_image', 'sitemap-index.xml', 'robots.txt', 'og'];
+export const RESERVED_SLUGS = ['', 'index', 'api', 'dashboard', 'services', 'work', 'pricing', 'about', 'contact', 'tools', '404', '_astro', '_image', 'sitemap-index.xml', 'robots.txt', 'og'];
 
 const reader = () => publicClient() ?? serviceClient();
 let cache: { at: number; value: SiteContent } | null = null;

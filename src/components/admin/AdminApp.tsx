@@ -34,7 +34,7 @@ const Media = lazy(() => import('./Media').then((m) => m.Media));
 type SettingsProps = { settingsKey: string; schemaName: string; intro?: string; viewHref?: string };
 const Settings = lazy<SettingsProps>(() => import('./SettingsSection').then((m) => m.SettingsSection));
 
-export type Section = 'overview' | 'leads' | 'home' | 'services' | 'work' | 'pricing' | 'process' | 'about' | 'faq' | 'contact' | 'pages' | 'site' | 'theme' | 'media' | 'account';
+export type Section = 'overview' | 'leads' | 'home' | 'services' | 'work' | 'pricing' | 'process' | 'about' | 'faq' | 'contact' | 'tools' | 'pages' | 'site' | 'theme' | 'media' | 'account';
 /** editId opens one item: a project id, a page slug or a lead id. */
 export interface Nav { go: (s: Section, opts?: { editPostId?: string; editId?: string }) => void; refreshCounts: () => void }
 
@@ -49,6 +49,7 @@ const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'about', label: 'About', group: 'Website' },
   { id: 'faq', label: 'Questions', group: 'Website' },
   { id: 'contact', label: 'Contact form', group: 'Website' },
+  { id: 'tools', label: 'Free tools', group: 'Website' },
   { id: 'pages', label: 'Pages', group: 'Website' },
   { id: 'site', label: 'Site & footer', group: 'Settings' },
   { id: 'theme', label: 'Colours', group: 'Settings' },
@@ -231,6 +232,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
           {section === 'about' && <Settings key="about" settingsKey="about" schemaName="aboutSchema" viewHref="/about" intro="Your story, the founder and your values." />}
           {section === 'faq' && <Settings key="faq" settingsKey="faq" schemaName="faqSchema" viewHref="/pricing" intro="Questions and answers (homepage and pricing page)." />}
           {section === 'contact' && <Settings key="contact" settingsKey="contact" schemaName="contactSchema" viewHref="/contact" intro="The quote form: choices, thank-you message and the automatic reply email." />}
+          {section === 'tools' && <Settings key="tools" settingsKey="tools" schemaName="toolsSchema" viewHref="/tools" intro="The free tools page: which tools show, in what order, and what they say." />}
           {section === 'pages' && <Pages editId={editPostId} />}
           {section === 'site' && <Settings key="site" settingsKey="site" schemaName="siteSchema" intro="Name, menu, contact details, footer, social links and search engines." />}
           {section === 'theme' && <Settings key="theme" settingsKey="theme" schemaName="themeSchema" viewHref="/" intro="Site colours for dark and light mode. Leave a colour blank to keep the original." />}

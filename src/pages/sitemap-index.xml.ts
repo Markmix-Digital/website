@@ -10,7 +10,8 @@ export const GET: APIRoute = async ({ site, url }) => {
   const base = (site?.href ?? url.origin).replace(/\/$/, '');
   const [projects, pages] = await Promise.all([getProjects(), listPages()]);
   const entries: { loc: string; lastmod?: string; image?: string }[] = [
-    { loc: '/' }, { loc: '/services' }, { loc: '/work' }, { loc: '/pricing' }, { loc: '/about' }, { loc: '/contact' },
+    { loc: '/' }, { loc: '/services' }, { loc: '/work' }, { loc: '/pricing' }, { loc: '/about' }, { loc: '/contact' }, { loc: '/tools' },
+    ...['mxpass', 'qr-code-generator', 'file-converter', 'zip-creator', 'zip-extractor', 'age-calculator'].map((t) => ({ loc: `/tools/${t}` })),
     ...projects.map((p) => ({ loc: `/work/${p.slug}`, lastmod: p.updated_at?.slice(0, 10), image: p.cover_url || undefined })),
     ...pages.filter((p) => !p.noindex).map((p) => ({ loc: `/${p.slug}`, lastmod: p.updated_at?.slice(0, 10) })),
   ];

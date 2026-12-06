@@ -1,0 +1,72 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getContent } from '../../lib/content';
+
+export const prerender = false;
+const content = await getContent();
+const { tools, site } = content;
+const items = tools.items.filter((t) => t.name && t.href);
+const base = (Astro.site?.href ?? Astro.url.origin).replace(/\/$/, '');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: tools.title,
+  itemListElement: items.map((t, i) => ({
+    '@type': 'ListItem', position: i + 1,
+    item: { '@type': 'SoftwareApplication', name: t.name, description: t.text, url: /^https?:/.test(t.href) ? t.href : base + t.href, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any (web browser)', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
+  })),
+};
+---
+<Layout title={`${tools.title} | ${site.name} ${site.nameAccent}`} description={tools.metaDescription} content={content} ogKicker="Tools" jsonLd={jsonLd}>
+  <section class="page-head wrap">
+    <p class="kicker">Tools</p>
+    <h1>{tools.title}</h1>
+    {tools.intro && <p class="lead">{tools.intro}</p>}
+    <p class="badge"><span class="dot" aria-hidden="true"></span>Free · Private · Runs in your browser</p>
+  </section>
+
+  <section class="section wrap">
+    <ul class="tools">
+      {items.map((t) => {
+        const external = /^https?:\/\//.test(t.href);
+        return (
+          <li data-reveal>
+            <a href={t.href} rel={external ? 'noopener' : undefined} data-astro-prefetch={t.href === '/tools/mxpass' || external ? 'false' : undefined}>
+              <span class="ico" aria-hidden="true">{t.icon || '◆'}</span>
+              {t.tag && <span class="tag">{t.tag}</span>}
+              <h2>{t.name}</h2>
+              <p>{t.text}</p>
+              <span class="open" aria-hidden="true">Open tool {external ? '↗' : '→'}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+    {tools.note && (
+      <div class="note-band">
+        <p>{tools.note}</p>
+        <a class="btn btn-primary" href="/contact?type=Web%20app%20%2F%20tool">Talk to us</a>
+      </div>
+    )}
+  </section>
+</Layout>
+
+<style>
+  .page-head .badge { margin-top: 1.5rem; }
+  .tools { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  .tools a {
+    position: relative; display: flex; flex-direction: column; gap: .55rem; height: 100%;
+    padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface);
+    text-decoration: none; color: inherit; transition: border-color .15s, transform .15s, box-shadow .15s;
+  }
+  .tools a:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 18px 40px -24px var(--accent-glow); }
+  .ico { width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-size: 1.35rem; margin-bottom: .4rem; }
+  .tag { position: absolute; top: 1.5rem; right: 1.5rem; font-family: var(--font-mono); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: .2rem .55rem; }
+  .tools h2 { font-size: 1.2rem; color: var(--text-strong); }
+  .tools p { color: var(--muted); font-size: .94rem; flex: 1; }
+  .open { font-weight: 600; font-size: .9rem; color: var(--accent); margin-top: .4rem; }
+  .note-band { margin-top: 2rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding: 1.5rem 1.75rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--accent-soft); }
+  .note-band p { max-width: 52ch; color: var(--text-strong); }
+  @media (max-width: 960px) { .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .tools { grid-template-columns: minmax(0, 1fr); } .note-band .btn { width: 100%; } }
+</style>
