@@ -1,0 +1,31 @@
+name: Warm up the site
+
+# After each production deploy on Vercel, visit every page once so it's built and cached
+# at the edge before real visitors arrive (the first visit is otherwise the slow one).
+on:
+  deployment_status:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  warm:
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment_status.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Set a repository variable SITE_URL (Settings → Secrets and variables → Actions → Variables)
+      # once you have a custom domain.
+      SITE: ${{ vars.SITE_URL || 'https://markmix-digital.vercel.app' }}
+    steps:
+      - name: Visit every page
+        run: |
+          sleep 15
+          urls=$(curl -fsSL "$SITE/sitemap-index.xml" | grep -o '<loc>[^<]*</loc>' | sed 's/<\/\?loc>//g')
+          extra="$SITE/404-warm-check $SITE/favicon.ico $SITE/favicon.svg $SITE/apple-touch-icon.png $SITE/site.webmanifest"
+          for u in $urls $extra; do
+            curl -s -o /dev/null -w "%{http_code} %{time_total}s  $u\n" "$u" &
+            sleep 0.2
+          done
+          wait

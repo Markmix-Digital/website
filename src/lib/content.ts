@@ -42,7 +42,7 @@ let cache: { at: number; value: SiteContent } | null = null;
 
 /** All site content: what's saved in the dashboard, merged over the built-in defaults. */
 export async function getContent(): Promise<SiteContent> {
-  if (cache && Date.now() - cache.at < 5_000) return cache.value;
+  if (cache && Date.now() - cache.at < 15_000) return cache.value;
   let saved: Record<string, unknown> = {};
   try {
     const db = reader();

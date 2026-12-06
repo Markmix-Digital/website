@@ -4,9 +4,8 @@ import ProjectCard from '../../components/blocks/ProjectCard.astro';
 import CtaBand from '../../components/blocks/CtaBand.astro';
 import { getContent, getProjects } from '../../lib/content';
 export const prerender = false;
-const content = await getContent();
+const [content, projects] = await Promise.all([getContent(), getProjects()]);
 const { work_page: page, home, site } = content;
-const projects = await getProjects();
 const categories = [...new Set(projects.map((p) => p.category).filter(Boolean))];
 ---
 <Layout title={`${page.title} | ${site.name} ${site.nameAccent}`} description={page.metaDescription || page.intro} content={content} ogKicker="Work">

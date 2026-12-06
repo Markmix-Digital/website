@@ -201,5 +201,7 @@ p { text-wrap: pretty; }
 .prose th, .prose td { border: 1px solid var(--border); padding: .5rem .75rem; text-align: left; }
 
 /* Reveal on scroll (only when JS has marked the page ready, so no-JS still sees everything) */
-.js [data-reveal] { opacity: 0; transform: translateY(14px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
-.js [data-reveal].in { opacity: 1; transform: none; }
+/* Gentle fade-in for sections further down the page. Nothing is ever hidden while the page loads:
+   only items below the fold get .pending (added by script), and they fade in as they scroll into view. */
+[data-reveal].pending { opacity: 0; transform: translateY(12px); }
+[data-reveal].pending.in { opacity: 1; transform: none; transition: opacity .45s var(--ease), transform .45s var(--ease); }

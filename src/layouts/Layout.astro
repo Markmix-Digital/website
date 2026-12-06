@@ -6,6 +6,7 @@ import { getContent, themeCss } from '../lib/content';
 import { clip, verificationCode } from '../lib/text';
 import type { SiteContent } from '../content/defaults';
 import grotesk700 from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
+import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 
 interface Props {
   title?: string;
@@ -79,6 +80,18 @@ const graph = noindex ? null : {
     ...(jsonLd ? [(({ ['@context']: _c, ...rest }) => rest)(jsonLd)] : []),
   ],
 };
+// Prerender (Chrome/Edge) only on hover or touch, never every link on screen: that kept phones busy
+// loading pages nobody opened. Leaves out the dashboard, APIs, and MXPass.
+const speculation = {
+  prerender: [{
+    where: { and: [
+      { href_matches: '/*' },
+      { not: { href_matches: ['/api/*', '/dashboard', '/dashboard/*', '/tools/mxpass', '/tools/mxpass/*'] } },
+      { not: { selector_matches: '[target=_blank], [download], [data-astro-prefetch=false]' } },
+    ] },
+    eagerness: 'moderate',
+  }],
+};
 ---
 
 <!doctype html>
@@ -107,7 +120,12 @@ const graph = noindex ? null : {
     <meta name="twitter:description" content={metaDescription} />
     <meta name="twitter:image" content={shareImage} />
 
+    <!-- The two fonts every page needs first: headings and body text -->
     <link rel="preload" href={grotesk700} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin />
+    <!-- Chrome/Edge: load the next page in the background the moment a link is hovered or touched,
+         so it opens instantly. (Other browsers prefetch on hover via Astro.) -->
+    <script type="speculationrules" set:html={JSON.stringify(speculation)} />
     <meta name="theme-color" content={darkBg} id="meta-theme-color" data-dark={darkBg} data-light={lightBg} />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -164,8 +182,16 @@ const graph = noindex ? null : {
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav?.getAttribute('data-open') === 'true') { setMenu(false); menu?.focus(); } });
         matchMedia('(min-width: 861px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
         window.addEventListener('pageshow', () => setMenu(false));
-        const io = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io!.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
-        document.querySelectorAll('[data-reveal]').forEach((el) => (io ? io.observe(el) : el.classList.add('in')));
+        // Fade in sections below the fold as they scroll into view; anything already on screen stays as it is.
+        if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          // The first report says what's on screen already (left alone); the rest wait off-screen, hidden.
+          const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+            const el = e.target as HTMLElement;
+            if (e.isIntersecting) { if (el.classList.contains('pending')) el.classList.add('in'); io.unobserve(el); }
+            else if (!el.classList.contains('pending')) el.classList.add('pending');
+          }));
+          document.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el));
+        }
       </script>
     )}
 

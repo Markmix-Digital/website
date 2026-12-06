@@ -12,9 +12,8 @@ import { defaults, HOME_BLOCKS, type HomeBlockId } from '../content/defaults';
 
 export const prerender = false;
 
-const content = await getContent();
+const [content, projects] = await Promise.all([getContent(), getProjects()]);
 const { home, site } = content;
-const projects = await getProjects();
 const featured = (projects.filter((p) => p.featured).length ? projects.filter((p) => p.featured) : projects).slice(0, 3);
 const saved = Array.isArray(home.blocks) ? home.blocks : defaults.home.blocks;
 const order = [
