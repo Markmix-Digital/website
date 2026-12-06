@@ -33,6 +33,6 @@ const { items, currency = '', detailed = false } = Astro.props;
   .detailed .btn { align-self: flex-start; margin-top: auto; position: relative; z-index: 1; }
   .detailed .service { padding: 1.75rem; }
   .services.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  @media (max-width: 960px) { .services { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 640px) { .services { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 960px) { .services, .services.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .services, .services.two { grid-template-columns: minmax(0, 1fr); } }
 </style>
