@@ -193,7 +193,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
       <IdleGuard minutes={Number(session?.user.user_metadata?.idle_minutes ?? 60)} />
       {menuOpen && <div class="adm-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       <aside class="adm-side" aria-label="Dashboard">
-        <a class="adm-brand" href={siteUrl("/")}><span class="brand-mark" aria-hidden="true">M</span> Markmix <em>Digital</em></a>
+        <a class="adm-brand" href={siteUrl("/")}><span class="brand-mark" aria-hidden="true"><img src="/logo.png" alt="" width="32" height="32" /></span> Markmix <em>Digital</em></a>
         <nav>
           <ul>
             {SECTIONS.map((s, i) => (

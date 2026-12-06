@@ -1,8 +1,12 @@
-// Favicon and app icons, drawn from the letters and colours set in the dashboard.
+// Favicon and app icons: the Markmix logo on an off-white rounded tile (or the image set in the dashboard).
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import grotesk700 from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff?inline';
 import { getContent } from './content';
+import defaultLogo from '../assets/logo-mark.png?inline';
+
+/** Tile colour behind the logo: off-white, so the black and red mark shows in light and dark browser tabs. */
+export const TILE = '#f5f3ee';
 
 const font = Buffer.from(grotesk700.slice(grotesk700.indexOf(',') + 1), 'base64');
 const hex = (v: string, fallback: string) => (/^#[0-9a-f]{6}$/i.test(v) ? v : fallback);
@@ -12,8 +16,8 @@ export interface IconLook { text: string; bg: string; accent: string; image: str
 export async function iconLook(): Promise<IconLook> {
   const { site, theme } = await getContent();
   const text = (site.iconText || site.name?.[0] || 'M').trim().slice(0, 3);
-  const image = /^https:\/\//.test(site.faviconUrl || '') ? site.faviconUrl : '';
-  return { text, bg: hex(theme.dark.accent, '#3b82f6'), accent: '#ffffff', image };
+  const pick = [site.faviconUrl, site.logoUrl].find((u) => /^https:\/\//.test(u || '')) || '';
+  return { text, bg: TILE, accent: hex(theme.dark.accent, '#3b82f6'), image: pick };
 }
 
 /**
@@ -79,32 +83,31 @@ async function imageData(url: string): Promise<{ dataUrl: string; type: string }
   }
 }
 
-const imageSvg = (dataUrl: string, size: number, bg: string, maskable: boolean) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
-  (maskable ? `<rect width="${size}" height="${size}" fill="${bg}"/>` : '') +
-  (maskable
-    ? `<image href="${dataUrl}" x="${size * 0.1}" y="${size * 0.1}" width="${size * 0.8}" height="${size * 0.8}" preserveAspectRatio="xMidYMid meet"/>`
-    : `<image href="${dataUrl}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"/>`) +
-  `</svg>`;
+/** The logo centred on a rounded off-white tile (full-bleed when maskable, with Android's safe zone). */
+const imageSvg = (dataUrl: string, size: number, bg: string, maskable: boolean) => {
+  const pad = size * (maskable ? 0.2 : 0.15);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
+    `<rect width="${size}" height="${size}" rx="${maskable ? 0 : Math.round(size * 0.22)}" fill="${bg}"/>` +
+    `<image href="${dataUrl}" x="${pad}" y="${pad}" width="${size - 2 * pad}" height="${size - 2 * pad}" preserveAspectRatio="xMidYMid meet"/>` +
+    `</svg>`;
+};
 
-/** The icon as SVG text: the uploaded image if there is one, otherwise the letters. */
-export async function iconAsSvg(size = 512, maskable = false): Promise<string> {
-  const look = await iconLook();
-  if (look.image) {
-    const img = await imageData(look.image);
-    if (img) return imageSvg(img.dataUrl, size, look.bg, maskable);
-  }
-  return iconSvg(look, size, maskable);
+/** The image to draw: the one set in the dashboard, else the built-in Markmix logo. */
+async function logoImage(look: IconLook) {
+  return (look.image && (await imageData(look.image))) || { dataUrl: defaultLogo, type: 'image/png' };
 }
 
-/** The icon as PNG at a given size. resvg can't decode WebP/GIF, so those fall back to the letters. */
+/** The icon as SVG text. */
+export async function iconAsSvg(size = 512, maskable = false): Promise<string> {
+  const look = await iconLook();
+  return imageSvg((await logoImage(look)).dataUrl, size, look.bg, maskable);
+}
+
+/** The icon as PNG at a given size. resvg can't decode WebP/GIF, so those use the built-in logo. */
 export async function iconAsPng(size: number, maskable = false): Promise<Buffer> {
   const look = await iconLook();
-  if (look.image) {
-    const img = await imageData(look.image);
-    if (img && /png|jpeg/.test(img.type)) {
-      try { return Buffer.from(svgToPng(imageSvg(img.dataUrl, size, look.bg, maskable), size)); } catch { /* fall back */ }
-    }
-  }
-  return Buffer.from(svgToPng(await iconSvg(look, size, maskable), size));
+  let img = await logoImage(look);
+  if (!/png|jpeg/.test(img.type)) img = { dataUrl: defaultLogo, type: 'image/png' };
+  try { return Buffer.from(svgToPng(imageSvg(img.dataUrl, size, look.bg, maskable), size)); }
+  catch { return Buffer.from(svgToPng(await iconSvg(look, size, maskable), size)); }
 }

@@ -49,7 +49,7 @@ const googleCode = verificationCode(site.googleVerification);
 const bingCode = verificationCode(site.bingVerification);
 const customTheme = themeCss(theme);
 const darkBg = theme.dark.bg || '#070a12';
-const lightBg = theme.light.bg || '#f6f8fc';
+const lightBg = theme.light.bg || '#f3f1ec';
 const defaultMode = theme.defaultMode || 'dark';
 const turnstileKey = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY as string | undefined) || '';
 const brandName = `${site.name} ${site.nameAccent}`.trim();
@@ -62,7 +62,7 @@ const org = {
   name: brandName,
   url: `${base}/`,
   description: site.description,
-  logo: `${base}/icon-512.png`,
+  logo: `${base}/logo.png`,
   image: `${base}/icon-512.png`,
   areaServed: 'Worldwide',
   address: site.location ? { '@type': 'PostalAddress', addressLocality: site.location.split(',')[0]?.trim(), addressCountry: site.location.split(',').slice(-1)[0]?.trim() } : undefined,

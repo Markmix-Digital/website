@@ -130,8 +130,8 @@ export const siteSchema: Field[] = [
   { k: 'brand', label: 'Name & description', type: 'group', flat: true, open: true, fields: [
     { k: 'name', label: 'Name', type: 'text' },
     { k: 'nameAccent', label: 'Name, second word (in blue)', type: 'text' },
-    { k: 'iconText', label: 'Logo letter(s) (also the browser-tab icon)', type: 'text', placeholder: 'M' },
-    { k: 'faviconUrl', label: 'Icon image instead of the letter (square PNG, optional)', type: 'image' },
+    { k: 'logoUrl', label: 'Logo (square PNG with a transparent background works best)', type: 'image', help: 'Shown in the header and footer, and used as the browser-tab and app icon.' },
+    { k: 'faviconUrl', label: 'Different browser-tab icon (optional)', type: 'image', help: 'Blank = use the logo.' },
     { k: 'tagline', label: 'Tagline', type: 'text' },
     { k: 'defaultTitle', label: 'Default page title', type: 'text' },
     { k: 'description', label: 'Default description (Google)', type: 'textarea', rows: 2 },

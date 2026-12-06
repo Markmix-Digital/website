@@ -128,7 +128,6 @@ create policy "mm leads admin delete" on public.mm_leads for delete to authentic
 -- Starter content (only added if missing; edit or delete it in the dashboard)
 insert into public.mm_projects (slug, title, category, year, summary, tags, link_url, link_label, featured, sort_order) values
   ('lordbismark-me', 'lordbismark.me', 'Website', '2026', 'A fast personal site with its own dashboard: every page, photo and post editable without code.', '{Astro,Supabase,Vercel}', 'https://lordbismark.me', 'Visit site', true, 1),
-  ('markmix-radio', 'Markmix Radio', 'Online radio', '2025', 'An online radio station with live streaming and a simple player that works on any phone.', '{Streaming,Web player}', 'https://github.com/Markmix-Digital/radio', 'View project', true, 2),
   ('browser-tools', 'Private browser tools', 'Web app', '2025', 'A password manager, file converter, ZIP tools and age calculator that run entirely on the user''s device.', '{JavaScript,PWA,Privacy}', 'https://lordbismark.me/tools', 'Try the tools', true, 3),
   ('uniche-marketing-app', 'Uniche Marketing App', 'Web app', '2025', 'A marketing app built for a growing brand to manage campaigns and reach customers.', '{Web app,Marketing}', 'https://github.com/Markmix-Digital/Uniche-Marketing-App', 'View project', false, 4)
 on conflict (slug) do nothing;

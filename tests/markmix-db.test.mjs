@@ -36,7 +36,7 @@ await db.exec(`insert into mm_projects (slug, title, published) values ('secret-
 
 await as('anon', null, async () => {
   const { rows } = await db.query(`select slug from mm_projects`);
-  assert.ok(rows.length >= 4, 'seeded projects visible');
+  assert.ok(rows.length >= 3, 'seeded projects visible');
   assert.ok(!rows.some((r) => r.slug === 'secret-draft'), 'hidden project not visible');
   assert.ok((await db.query(`select 1 from mm_pages where slug = 'privacy'`)).rows.length === 1);
   const leads = await db.query(`select * from mm_leads`).catch(() => ({ rows: [] }));
