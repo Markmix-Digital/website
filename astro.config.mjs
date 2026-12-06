@@ -30,10 +30,9 @@ export default defineConfig({
     },
   }),
 
-  // Instant navigation: prefetch every link as it scrolls into view, and in
-  // Chromium browsers fully prerender it (Speculation Rules) so the click is immediate.
-  prefetch: { prefetchAll: true, defaultStrategy: 'viewport' },
-  experimental: { clientPrerender: true },
+  // Fast navigation without wasting data: links are fetched when hovered or touched (not every
+  // link on screen). Chrome/Edge also prerender on hover via the speculation rules in Layout.astro.
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
 
   redirects: {
     '/index': '/',

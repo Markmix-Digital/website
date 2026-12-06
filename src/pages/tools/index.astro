@@ -56,7 +56,7 @@ const jsonLd = {
   <script is:inline define:vars={{ mxpassFiles }}>
     (function () {
       var c = navigator.connection;
-      if (!mxpassFiles.length || (c && (c.saveData || /2g/.test(c.effectiveType || '')))) return;
+      if (!mxpassFiles.length || (c && (c.saveData || (c.effectiveType && c.effectiveType !== '4g')))) return;
       var warm = function () {
         mxpassFiles.forEach(function (href) {
           var l = document.createElement('link');
@@ -64,7 +64,8 @@ const jsonLd = {
           document.head.appendChild(l);
         });
       };
-      'requestIdleCallback' in window ? requestIdleCallback(warm, { timeout: 2500 }) : setTimeout(warm, 1200);
+      var later = function () { 'requestIdleCallback' in window ? requestIdleCallback(warm, { timeout: 3000 }) : setTimeout(warm, 1500); };
+      document.readyState === 'complete' ? later() : addEventListener('load', later, { once: true });
     })();
   </script>
 </Layout>

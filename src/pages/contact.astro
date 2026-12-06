@@ -5,8 +5,6 @@ export const prerender = false;
 const content = await getContent();
 const { contact, site } = content;
 const wa = site.whatsapp ? `https://wa.me/${site.whatsapp.replace(/\D/g, '')}` : '';
-const preset = Astro.url.searchParams.get('type') ?? '';
-const types = contact.projectTypes.includes(preset) || !preset ? contact.projectTypes : [preset, ...contact.projectTypes];
 ---
 <Layout title={`${contact.title} | ${site.name} ${site.nameAccent}`} description={contact.intro} content={content} ogKicker="Contact">
   <section class="page-head wrap">
@@ -36,7 +34,7 @@ const types = contact.projectTypes.includes(preset) || !preset ? contact.project
           <label><span>Phone / WhatsApp <small>(optional)</small></span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" /></label>
         </div>
         <label>What do you need?
-          <select name="project_type">{types.map((t) => <option selected={t === preset}>{t}</option>)}</select>
+          <select name="project_type">{contact.projectTypes.map((t) => <option>{t}</option>)}</select>
         </label>
         <div class="row">
           <label>Budget<select name="budget">{contact.budgets.map((b) => <option>{b}</option>)}</select></label>
@@ -61,6 +59,13 @@ const types = contact.projectTypes.includes(preset) || !preset ? contact.project
 </Layout>
 <script>
   const form = document.querySelector<HTMLFormElement>('form[data-quote]');
+  // /contact?type=Website preselects “What do you need?” (done here so the page itself can be cached).
+  const preset = new URLSearchParams(location.search).get('type');
+  const typeSelect = form?.querySelector<HTMLSelectElement>('select[name=project_type]');
+  if (preset && typeSelect) {
+    if (![...typeSelect.options].some((o) => o.value === preset)) typeSelect.prepend(new Option(preset, preset));
+    typeSelect.value = preset;
+  }
   const status = form?.querySelector<HTMLElement>('.status');
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
