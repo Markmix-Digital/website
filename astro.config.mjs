@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config';
 import vercel from '@astrojs/vercel';
 import preact from '@astrojs/preact';
 import dashboardHost from './integrations/dashboard-host.mjs';
-import mxpass from './integrations/mxpass.mjs';
+import vercelRoutes from './integrations/vercel-routes.mjs';
 
 // The site's public address: SITE_URL if set, otherwise Vercel's production address.
 const site = process.env.SITE_URL
@@ -44,7 +44,7 @@ export default defineConfig({
 
   integrations: [
     preact(), // only used by the dashboards
-    mxpass(), // /tools/mxpass as a fast static page
+    vercelRoutes(), // /tools/mxpass → lordbismark.me; headers for the dashboard package used by ctrl.lordbismark.me
     dashboardHost(), // serves the dashboard on its own subdomain when DASHBOARD_HOST is set
   ],
 });

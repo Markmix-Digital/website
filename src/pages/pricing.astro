@@ -4,18 +4,24 @@ import Pricing from '../components/blocks/Pricing.astro';
 import Faq from '../components/blocks/Faq.astro';
 import CtaBand from '../components/blocks/CtaBand.astro';
 import { getContent } from '../lib/content';
+import { pageInfo, shownSections } from '../lib/page';
+import { defaults } from '../content/defaults';
 export const prerender = false;
 const content = await getContent();
 const { pricing, home, site } = content;
+const info = pageInfo(content, pricing.page, 'Pricing', pricing.intro);
+const sections = shownSections(pricing.page, defaults.pricing.page);
 ---
-<Layout title={`Pricing | ${site.name} ${site.nameAccent}`} description={pricing.intro} content={content} ogKicker="Pricing">
+<Layout title={info.title} description={info.description} noindex={info.noindex} ogImageUrl={info.ogImageUrl} content={content} ogKicker={info.kicker || 'Pricing'}>
   <header class="page-head wrap">
-    <p class="kicker">Pricing</p>
+    {info.kicker && <p class="kicker">{info.kicker}</p>}
     <h1>{pricing.title}</h1>
-    <p class="lead">{pricing.intro}</p>
+    {pricing.intro && <p class="lead">{pricing.intro}</p>}
   </header>
-  <div class="tight"><Pricing pricing={pricing} heading={false} /></div>
-  <Faq faq={content.faq} />
-  <CtaBand title={home.ctaTitle} text={home.ctaText} button={home.ctaButton} whatsapp={site.whatsapp} />
+  {sections.map((id) =>
+    id === 'packages' ? <div class="tight"><Pricing pricing={pricing} heading={false} /></div>
+    : id === 'faq' ? <Faq faq={content.faq} />
+    : id === 'cta' ? <CtaBand title={home.ctaTitle} text={home.ctaText} button={home.ctaButton} whatsapp={site.whatsapp} />
+    : null)}
 </Layout>
 <style>.tight :global(.section) { padding-top: 2.5rem; }</style>

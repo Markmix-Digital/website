@@ -24,7 +24,7 @@ const faqLd = order.includes('faq') ? { '@type': 'FAQPage', mainEntity: content.
 const ticker = home.ticker.filter(Boolean);
 ---
 
-<Layout title={home.metaTitle} description={home.metaDescription} content={content} jsonLd={faqLd}>
+<Layout title={home.page?.metaTitle || home.metaTitle || site.defaultTitle} description={home.page?.metaDescription || home.metaDescription || site.description} noindex={home.page?.noindex} ogImageUrl={home.page?.ogImage || undefined} content={content} jsonLd={faqLd}>
   <section class="hero">
     <div class="glow" aria-hidden="true"></div>
     <div class="grid-bg" aria-hidden="true"></div>

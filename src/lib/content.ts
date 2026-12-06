@@ -5,6 +5,9 @@ export { merge };
 
 export interface Project {
   id: string;
+  seo_title?: string;
+  seo_description?: string;
+  noindex?: boolean;
   slug: string;
   title: string;
   category: string;
@@ -25,6 +28,8 @@ export interface Project {
 
 export interface SitePage {
   slug: string;
+  seo_title?: string;
+  og_image?: string;
   title: string;
   description: string;
   body: string;

@@ -1,4 +1,5 @@
 ---
+import '../styles/fonts.css';
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
@@ -70,7 +71,8 @@ const org = {
   email: site.email || undefined,
   telephone: site.phone || undefined,
   sameAs: socialLinks,
-  founder: { '@type': 'Person', name: content.about.founderName, url: content.about.founderLink.href || undefined },
+  // The founder's own site (lordbismark.me) describes the same person: Google links the two.
+  founder: { '@type': 'Person', '@id': /lordbismark\.me/.test(content.about.founderLink.href || '') ? 'https://lordbismark.me/#person' : undefined, name: content.about.founderName, url: content.about.founderLink.href || undefined },
 };
 const graph = noindex ? null : {
   '@context': 'https://schema.org',
@@ -86,7 +88,7 @@ const speculation = {
   prerender: [{
     where: { and: [
       { href_matches: '/*' },
-      { not: { href_matches: ['/api/*', '/dashboard', '/dashboard/*', '/tools/mxpass', '/tools/mxpass/*'] } },
+      { not: { href_matches: ['/api/*', '/dashboard', '/dashboard/*', '/tools/mxpass', '/tools/mxpass/*', '/embed/*'] } },
       { not: { selector_matches: '[target=_blank], [download], [data-astro-prefetch=false]' } },
     ] },
     eagerness: 'moderate',

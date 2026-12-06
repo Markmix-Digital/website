@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'preact/hooks';
 import { db, fmtDate } from './db';
 import { siteUrl } from './hosts';
-import type { Nav } from './AdminApp';
+import type { Nav, Role } from './AdminApp';
+import { RecentChanges } from './ChangeLog';
 
 interface LeadRow { id: string; name: string; project_type: string; budget: string; status: string; created_at: string }
 
 /** Home of the dashboard: how many requests came in, the newest ones, and shortcuts. */
-export function Overview({ nav }: { nav: Nav }) {
+export function Overview({ nav, role }: { nav: Nav; role: Role | null }) {
   const [stats, setStats] = useState<{ new: number; open: number; won: number; month: number; projects: number } | null>(null);
   const [recent, setRecent] = useState<LeadRow[] | null>(null);
   const [error, setError] = useState('');
@@ -68,10 +69,19 @@ export function Overview({ nav }: { nav: Nav }) {
           <button class="adm-btn" onClick={() => nav.go('work', { editId: 'new' })}>Add a project</button>
           <button class="adm-btn" onClick={() => nav.go('home')}>Edit the homepage</button>
           <button class="adm-btn" onClick={() => nav.go('pricing')}>Update prices</button>
-          <button class="adm-btn" onClick={() => nav.go('site')}>Contact details</button>
+          {role === 'super' && <button class="adm-btn" onClick={() => nav.go('site')}>Contact details</button>}
+          {role === 'super' && <button class="adm-btn" onClick={() => nav.go('admins')}>Manage admins</button>}
           <a class="adm-btn" href={siteUrl('/')} target="_blank" rel="noopener">View the site ↗</a>
         </div>
       </section>
+
+      {role === 'super' && <RecentChanges nav={nav} />}
+      {role === 'admin' && (
+        <section class="adm-card">
+          <h2>Your access</h2>
+          <p class="adm-muted">You can edit all the website content, projects, pages, media and leads. The owner looks after the core settings (site name, menu, colours and email), and every change is saved in a log so nothing is ever lost.</p>
+        </section>
+      )}
     </>
   );
 }

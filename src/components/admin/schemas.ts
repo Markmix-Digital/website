@@ -1,5 +1,17 @@
 import type { Field } from './fields';
-import { HOME_BLOCKS } from '../../content/defaults';
+import { HOME_BLOCKS, PAGE_SECTIONS } from '../../content/defaults';
+
+/** The same "Page settings" box on every page: sections, Google, sharing image, hide from search. */
+const pageGroup = (sections?: Record<string, string>, label = 'Page settings'): Field => ({
+  k: 'page', label, type: 'group', fields: [
+    ...(sections ? [{ k: 'sections', label: 'Sections on this page (show, hide and reorder)', type: 'sections', options: sections } as Field] : []),
+    { k: 'kicker', label: 'Small label above the heading (blank hides it)', type: 'text' },
+    { k: 'metaTitle', label: 'Title in Google and browser tabs (blank = automatic)', type: 'text', help: 'About 50–60 characters.' },
+    { k: 'metaDescription', label: 'Description in Google (blank = the intro text)', type: 'textarea', rows: 2, help: '120–160 characters works best.' },
+    { k: 'ogImage', label: 'Image when this page is shared (1200×630)', type: 'image', help: 'Blank = a branded image is made automatically.' },
+    { k: 'noindex', label: 'Hide this page from Google', type: 'bool' },
+  ],
+});
 
 const link: Field[] = [
   { k: 'label', label: 'Text', type: 'text' },
@@ -36,9 +48,14 @@ export const homeSchema: Field[] = [
     { k: 'metaTitle', label: 'Page title in Google (about 60 characters)', type: 'text' },
     { k: 'metaDescription', label: 'Description in Google (120–160 characters)', type: 'textarea', rows: 2 },
   ] },
+  { k: 'page', label: 'Sharing image & visibility', type: 'group', fields: [
+    { k: 'ogImage', label: 'Image when the homepage is shared (1200×630)', type: 'image', help: 'Blank = a branded image is made automatically.' },
+    { k: 'noindex', label: 'Hide the homepage from Google', type: 'bool' },
+  ] },
 ];
 
 export const servicesSchema: Field[] = [
+  pageGroup(PAGE_SECTIONS.services),
   { k: 'title', label: 'Page heading', type: 'text' },
   { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
   { k: 'items', label: 'Services', type: 'list', itemLabel: 'service', titleKey: 'title', fields: [
@@ -61,6 +78,7 @@ const pkg: Field[] = [
   { k: 'featured', label: 'Highlight as “Most popular”', type: 'bool' },
 ];
 export const pricingSchema: Field[] = [
+  pageGroup(PAGE_SECTIONS.pricing),
   { k: 'title', label: 'Heading', type: 'text' },
   { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
   { k: 'currency', label: 'Currency', type: 'text', placeholder: 'GH₵' },
@@ -81,6 +99,7 @@ export const processSchema: Field[] = [
 ];
 
 export const aboutSchema: Field[] = [
+  pageGroup(PAGE_SECTIONS.about),
   { k: 'title', label: 'Page heading', type: 'text' },
   { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
   { k: 'story', label: 'Your story', type: 'textarea', rows: 5 },
@@ -104,6 +123,7 @@ export const faqSchema: Field[] = [
 ];
 
 export const contactSchema: Field[] = [
+  pageGroup(PAGE_SECTIONS.contact),
   { k: 'title', label: 'Page heading', type: 'text' },
   { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
   { k: 'promise', label: 'Reply promise (e.g. “We reply within 24 hours”)', type: 'text' },
@@ -121,15 +141,54 @@ export const contactSchema: Field[] = [
 ];
 
 export const workPageSchema: Field[] = [
+  pageGroup(PAGE_SECTIONS.work_page),
   { k: 'title', label: 'Heading', type: 'text' },
   { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
-  { k: 'metaDescription', label: 'Description in Google', type: 'textarea', rows: 2 },
+  { k: 'allLabel', label: 'Filter button for everything', type: 'text', placeholder: 'All' },
+  { k: 'emptyText', label: 'Text when there are no projects yet', type: 'text' },
+  { k: 'metaDescription', label: 'Description in Google (older setting; Page settings wins)', type: 'textarea', rows: 2 },
+];
+
+export const caseStudySchema: Field[] = [
+  pageGroup(PAGE_SECTIONS.case_study, 'Settings for every project page'),
+  { k: 'backLabel', label: 'Back link text', type: 'text', placeholder: '← All work' },
+  { k: 'defaultLinkLabel', label: 'Button text when a project has a link but no button text', type: 'text' },
+  { k: 'facts', label: 'Labels for the project facts', type: 'group', flat: true, fields: [
+    { k: 'factClient', label: 'Client', type: 'text' }, { k: 'factType', label: 'Type', type: 'text' }, { k: 'factYear', label: 'Year', type: 'text' },
+  ] },
+  { k: 'more', label: '“More work” section', type: 'group', flat: true, fields: [
+    { k: 'moreTitle', label: 'Heading', type: 'text' }, { k: 'moreLink', label: 'Link text (blank hides it)', type: 'text' },
+  ] },
+];
+
+export const notFoundSchema: Field[] = [
+  { k: 'kicker', label: 'Small label', type: 'text', placeholder: '404' },
+  { k: 'title', label: 'Heading', type: 'text' },
+  { k: 'text', label: 'Text', type: 'textarea', rows: 2 },
+  button('primary', 'Main button'),
+  button('secondary', 'Second button'),
+];
+
+export const mailSchema: Field[] = [
+  { k: 'sender', label: 'Sender', type: 'group', flat: true, open: true, help: 'Leave blank to keep using the Vercel settings (the same as lordbismark.me). A new sender address must be on a domain verified in Resend.', fields: [
+    { k: 'fromName', label: 'From name', type: 'text', placeholder: 'Markmix Digital' },
+    { k: 'fromEmail', label: 'From address (blank = Vercel CONTACT_FROM_EMAIL)', type: 'text', placeholder: 'hello@yourdomain.com' },
+    { k: 'replyTo', label: 'Replies go to (blank = the email in Site & footer)', type: 'text' },
+    { k: 'signature', label: 'Signature (used in test emails)', type: 'text' },
+  ] },
+  { k: 'alerts', label: 'Alerts', type: 'group', flat: true, open: true, fields: [
+    { k: 'notifyTo', label: 'Send new quote requests to (blank = Vercel CONTACT_TO_EMAIL)', type: 'strings' },
+    { k: 'notifyOnLead', label: 'Email me about every new quote request', type: 'bool' },
+    { k: 'autoReply', label: 'Send the automatic reply to the client (text is in Contact form)', type: 'bool' },
+  ] },
 ];
 
 export const toolsSchema: Field[] = [
+  pageGroup(PAGE_SECTIONS.tools),
   { k: 'title', label: 'Heading', type: 'text' },
   { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
-  { k: 'items', label: 'Tools', type: 'list', itemLabel: 'tool', titleKey: 'name', help: 'Use the arrows to change the order. A link can go to one of the built-in tools (e.g. /tools/mxpass) or any website.', fields: [
+  { k: 'badge', label: 'Badge under the intro (blank hides it)', type: 'text' },
+  { k: 'items', label: 'Tools', type: 'list', itemLabel: 'tool', titleKey: 'name', help: 'Use the arrows to change the order. A link can go to one of the built-in tools (e.g. /tools/qr-code-generator) or any website.', fields: [
     { k: 'name', label: 'Name', type: 'text' },
     { k: 'text', label: 'What it does (one or two sentences)', type: 'textarea', rows: 2 },
     { k: 'href', label: 'Link', type: 'url', placeholder: '/tools/… or https://…' },
@@ -137,6 +196,7 @@ export const toolsSchema: Field[] = [
     { k: 'tag', label: 'Small label (e.g. Files)', type: 'text' },
   ] },
   { k: 'note', label: 'Message under the tools (blank hides it)', type: 'textarea', rows: 2 },
+  button('noteButton', 'Button next to the message'),
   { k: 'metaDescription', label: 'Description in Google', type: 'textarea', rows: 2 },
 ];
 
@@ -144,6 +204,7 @@ export const siteSchema: Field[] = [
   { k: 'brand', label: 'Name & description', type: 'group', flat: true, open: true, fields: [
     { k: 'name', label: 'Name', type: 'text' },
     { k: 'nameAccent', label: 'Name, second word (in blue)', type: 'text' },
+    { k: 'titleTemplate', label: 'Page title format ({page} = the page’s own title)', type: 'text', placeholder: '{page} | Markmix Digital' },
     { k: 'logoUrl', label: 'Logo (square PNG with a transparent background works best)', type: 'image', help: 'Shown in the header and footer, and used as the browser-tab and app icon.' },
     { k: 'faviconUrl', label: 'Different browser-tab icon (optional)', type: 'image', help: 'Blank = use the logo.' },
     { k: 'tagline', label: 'Tagline', type: 'text' },

@@ -10,6 +10,8 @@ import { rejectOtherGitHub } from './github';
 import { confirmLeave } from './unsaved';
 import { useIdleSignOut } from './idle';
 import { logSignIn } from './security';
+import { runtime, asset } from './runtime';
+import { SUPER_ONLY } from './sections';
 import './admin.css';
 
 /** Load a dashboard section's code only when it's first opened (keeps the dashboard fast). */
@@ -31,10 +33,14 @@ const Work = lazy<{ editId?: string }>(() => import('./Work').then((m) => m.Work
 const Pages = lazy<{ editId?: string }>(() => import('./Pages').then((m) => m.Pages));
 const Account = lazy<{ email: string }>(() => import('./Account').then((m) => m.Account));
 const Media = lazy(() => import('./Media').then((m) => m.Media));
+const Admins = lazy<{ nav: Nav }>(() => import('./Admins').then((m) => m.Admins));
+const ChangeLog = lazy<{ actor?: string }>(() => import('./ChangeLog').then((m) => m.ChangeLog));
+const MailTest = lazy(() => import('./MailTest').then((m) => m.MailTest));
 type SettingsProps = { settingsKey: string; schemaName: string; intro?: string; viewHref?: string };
 const Settings = lazy<SettingsProps>(() => import('./SettingsSection').then((m) => m.SettingsSection));
 
-export type Section = 'overview' | 'leads' | 'home' | 'services' | 'work' | 'pricing' | 'process' | 'about' | 'faq' | 'contact' | 'tools' | 'pages' | 'site' | 'theme' | 'media' | 'account';
+export type Section = 'overview' | 'leads' | 'home' | 'services' | 'work' | 'pricing' | 'process' | 'about' | 'faq' | 'contact' | 'tools' | 'pages' | 'notfound' | 'site' | 'theme' | 'mail' | 'media' | 'admins' | 'log' | 'account';
+export type Role = 'super' | 'admin';
 /** editId opens one item: a project id, a page slug or a lead id. */
 export interface Nav { go: (s: Section, opts?: { editPostId?: string; editId?: string }) => void; refreshCounts: () => void }
 
@@ -51,11 +57,18 @@ const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'contact', label: 'Contact form', group: 'Website' },
   { id: 'tools', label: 'Free tools', group: 'Website' },
   { id: 'pages', label: 'Pages', group: 'Website' },
+  { id: 'notfound', label: 'Not-found page', group: 'Website' },
+  { id: 'media', label: 'Media library', group: 'Settings' },
   { id: 'site', label: 'Site & footer', group: 'Settings' },
   { id: 'theme', label: 'Colours', group: 'Settings' },
-  { id: 'media', label: 'Media library', group: 'Settings' },
+  { id: 'mail', label: 'Email', group: 'Settings' },
+  { id: 'admins', label: 'Admins', group: 'Settings' },
+  { id: 'log', label: 'Change log', group: 'Settings' },
   { id: 'account', label: 'Account', group: 'Settings' },
 ];
+
+// Captured before the database library reads (and clears) the link: an invited admin must choose a password first.
+const INVITED = typeof location !== 'undefined' && /type=invite/.test(location.hash);
 
 export default function AdminApp({ initial = 'overview' }: { initial?: Section }) {
   const supabase = db();
@@ -67,10 +80,21 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [loginKey, setLoginKey] = useState(0); // remount the sign-in screen to show a new notice
+  const [role, setRole] = useState<Role | null>(null);
+  const [logActor, setLogActor] = useState<string | undefined>();
+  const visible = SECTIONS.filter((x) => (role === 'super' || !(SUPER_ONLY as readonly string[]).includes(x.id)) && !(runtime.embedded && x.id === 'account'));
 
   async function checkAdmin(s: Session | null) {
     setSession(s);
     if (!s || !supabase) { setStatus('out'); return; }
+    if (INVITED && !runtime.embedded && sessionStorage.getItem('mm-invite-done') !== '1') { setStatus('recovery'); return; }
+    if (runtime.embedded) {
+      // Inside ctrl.lordbismark.me you're already signed in (with 2FA) by lordbismark.me's dashboard.
+      const { data } = await supabase.rpc('mm_role');
+      setRole(data === 'super' || data === 'admin' ? data : null);
+      setStatus(data === 'super' || data === 'admin' ? 'in' : 'denied');
+      return;
+    }
     if (await rejectOtherGitHub(s.user)) { setLoginKey((k) => k + 1); setStatus('out'); return; }
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
@@ -79,8 +103,10 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
       const allowed = viaGitHub && (await supabase.rpc('is_admin')).data === true;
       if (!allowed) { setStatus('mfa'); return; }
     }
-    const { data } = await supabase.from('admins').select('user_id').eq('user_id', s.user.id).maybeSingle();
-    setStatus(data ? 'in' : 'denied');
+    const { data, error } = await supabase.rpc('mm_role');
+    const r = !error && (data === 'super' || data === 'admin') ? (data as Role) : null;
+    setRole(r);
+    setStatus(r ? 'in' : 'denied');
   }
 
   async function refreshCounts() {
@@ -111,13 +137,19 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
   }, [status]);
 
   // Log each new sign-in (the server emails you about new devices).
-  useEffect(() => { if (status === 'in' && session) logSignIn(session.access_token); }, [status]);
+  useEffect(() => { if (status === 'in' && session && !runtime.embedded) logSignIn(session.access_token); }, [status]);
 
-  useEffect(() => { document.title = `${newLeads ? `(${newLeads}) ` : ''}${SECTIONS.find((s) => s.id === section)?.label ?? 'Dashboard'} — Markmix Digital`; }, [newLeads, section]);
+  // A Markmix admin who opens a section only you can see (e.g. an old link) lands on the overview.
+  useEffect(() => {
+    if (status === 'in' && !visible.some((x) => x.id === section)) { setSection('overview'); history.replaceState({ section: 'overview' }, '', sectionPath('overview')); }
+  }, [status, role]);
+
+  useEffect(() => { document.title = `${newLeads ? `(${newLeads}) ` : ''}${SECTIONS.find((s) => s.id === section)?.label ?? 'Dashboard'} — Markmix Digital${runtime.embedded ? ' · Control' : ''}`; }, [newLeads, section]);
 
   const nav: Nav = {
     go: (s, opts) => {
       if (!confirmLeave()) return;
+      if (s === 'log') setLogActor(opts?.editId);
       setEditPostId(opts?.editPostId ?? opts?.editId); setSection(s);
       const url = sectionPath(s);
       if (location.pathname !== url || location.hash) history[location.pathname === url ? 'replaceState' : 'pushState']({ section: s }, '', url);
@@ -172,7 +204,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
 
   if (!supabase) return <NotConfigured />;
   if (status === 'loading') return <div class="adm-center"><p class="adm-muted">Loading…</p></div>;
-  if (status === 'recovery') return <SetPassword onDone={() => checkAdmin(session)} />;
+  if (status === 'recovery') return <SetPassword welcome={INVITED} onDone={() => { try { sessionStorage.setItem('mm-invite-done', '1'); } catch { /* ignore */ } supabase.auth.getSession().then(({ data }) => checkAdmin(data.session)); }} />;
   if (status === 'out') return <Login key={loginKey} />;
   if (status === 'mfa') return <MfaChallenge email={session?.user.email} onDone={() => supabase.auth.getSession().then(({ data }) => checkAdmin(data.session))} />;
   if (status === 'denied') {
@@ -180,8 +212,8 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
       <div class="adm-center">
         <div class="adm-card adm-narrow">
           <h1>No access</h1>
-          <p class="adm-muted">You're signed in as <strong>{session?.user.email}</strong>, but this account isn't an admin. Add it to the <code>admins</code> table in Supabase (see SETUP.md).</p>
-          <button class="adm-btn" onClick={() => supabase.auth.signOut()}>Sign out</button>
+          <p class="adm-muted">You're signed in as <strong>{session?.user.email}</strong>, but this account isn't a Markmix Digital admin (or its access was switched off). Ask the owner to add you in Dashboard → Admins.</p>
+          {runtime.embedded ? <a class="adm-btn" href={runtime.switchHref}>Back to {runtime.switchLabel}</a> : <button class="adm-btn" onClick={() => supabase.auth.signOut()}>Sign out</button>}
         </div>
       </div>
     );
@@ -194,12 +226,19 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
       <IdleGuard minutes={Number(session?.user.user_metadata?.idle_minutes ?? 60)} />
       {menuOpen && <div class="adm-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       <aside class="adm-side" aria-label="Dashboard">
-        <a class="adm-brand" href={siteUrl("/")}><span class="brand-mark" aria-hidden="true"><img src="/logo.png" alt="" width="32" height="32" /></span> Markmix <em>Digital</em></a>
+        {runtime.embedded && (
+          <div class="adm-switch" role="group" aria-label="Which website">
+            <a href={runtime.switchHref}>{runtime.switchLabel}</a>
+            <span aria-current="page">Markmix Digital</span>
+          </div>
+        )}
+        <a class="adm-brand" href={siteUrl("/")}><span class="brand-mark" aria-hidden="true"><img src={asset('/logo.png')} alt="" width="32" height="32" /></span> Markmix <em>Digital</em></a>
+        {role && <span class={`adm-role ${role}`}>{role === 'super' ? 'Super admin' : 'Admin'}</span>}
         <nav>
           <ul>
-            {SECTIONS.map((s, i) => (
+            {visible.map((s, i) => (
               <li key={s.id}>
-                {s.group && s.group !== SECTIONS[i - 1]?.group && <span class="adm-nav-group">{s.group}</span>}
+                {s.group && s.group !== visible[i - 1]?.group && <span class="adm-nav-group">{s.group}</span>}
                 <button class={section === s.id ? 'active' : ''} aria-current={section === s.id ? 'page' : undefined} onClick={() => nav.go(s.id)}>
                   {s.label}
                   {badge(s.id) > 0 && <span class="adm-badge" aria-label={`${badge(s.id)} new`}>{badge(s.id)}</span>}
@@ -211,7 +250,9 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
         <div class="adm-side-foot">
           <span class="adm-muted adm-small" title={session?.user.email}>{session?.user.email}</span>
           <a class="adm-link" href={siteUrl("/")} target="_blank" rel="noopener">View site ↗</a>
-          <button class="adm-link" onClick={() => supabase.auth.signOut()}>Sign out</button>
+          {runtime.embedded
+            ? <a class="adm-link" href={runtime.switchHref}>← {runtime.switchLabel} dashboard</a>
+            : <button class="adm-link" onClick={() => supabase.auth.signOut()}>Sign out</button>}
         </div>
       </aside>
       <div class="adm-main">
@@ -222,11 +263,15 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
           <button class="icon-btn" data-theme-toggle aria-label="Toggle light/dark mode" onClick={toggleTheme}>◐</button>
         </header>
         <div class="adm-body">
-          {section === 'overview' && <Overview nav={nav} />}
+          {section === 'overview' && <Overview nav={nav} role={role} />}
           {section === 'leads' && <Leads nav={nav} focusId={editPostId} />}
           {section === 'home' && <Settings key="home" settingsKey="home" schemaName="homeSchema" viewHref="/" intro="The homepage: headline, buttons, numbers and which sections show." />}
           {section === 'services' && <Settings key="services" settingsKey="services" schemaName="servicesSchema" viewHref="/services" intro="Your services: shown on the homepage and on /services." />}
-          {section === 'work' && <SubTabs tabs={[['Projects', <Work editId={editPostId} />], ['Work page text', <Settings key="wp" settingsKey="work_page" schemaName="workPageSchema" viewHref="/work" intro="The heading and intro on /work." />]]} />}
+          {section === 'work' && <SubTabs tabs={[
+            ['Projects', <Work editId={editPostId} />],
+            ['Work page', <Settings key="wp" settingsKey="work_page" schemaName="workPageSchema" viewHref="/work" intro="The /work page: heading, intro, sections and Google settings." />],
+            ['Project pages', <Settings key="cs" settingsKey="case_study" schemaName="caseStudySchema" viewHref="/work" intro="Settings shared by every project page (/work/…). Each project's own Google title and description are in the project itself." />],
+          ]} />}
           {section === 'pricing' && <Settings key="pricing" settingsKey="pricing" schemaName="pricingSchema" viewHref="/pricing" intro="Packages and prices. Leave a price blank to show “Custom quote”." />}
           {section === 'process' && <Settings key="process" settingsKey="process" schemaName="processSchema" viewHref="/services" intro="The steps clients go through with you." />}
           {section === 'about' && <Settings key="about" settingsKey="about" schemaName="aboutSchema" viewHref="/about" intro="Your story, the founder and your values." />}
@@ -234,8 +279,12 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
           {section === 'contact' && <Settings key="contact" settingsKey="contact" schemaName="contactSchema" viewHref="/contact" intro="The quote form: choices, thank-you message and the automatic reply email." />}
           {section === 'tools' && <Settings key="tools" settingsKey="tools" schemaName="toolsSchema" viewHref="/tools" intro="The free tools page: which tools show, in what order, and what they say." />}
           {section === 'pages' && <Pages editId={editPostId} />}
-          {section === 'site' && <Settings key="site" settingsKey="site" schemaName="siteSchema" intro="Name, menu, contact details, footer, social links and search engines." />}
-          {section === 'theme' && <Settings key="theme" settingsKey="theme" schemaName="themeSchema" viewHref="/" intro="Site colours for dark and light mode. Leave a colour blank to keep the original." />}
+          {section === 'notfound' && <Settings key="notfound" settingsKey="notfound" schemaName="notFoundSchema" viewHref="/this-page-does-not-exist" intro="What people see when a link is broken or a page was removed." />}
+          {section === 'mail' && role === 'super' && <><Settings key="mail" settingsKey="mail" schemaName="mailSchema" intro="Who emails come from and who gets alerts. Blank fields use the Vercel settings (the same as lordbismark.me for now)." /><MailTest /></>}
+          {section === 'admins' && role === 'super' && <Admins nav={nav} />}
+          {section === 'log' && role === 'super' && <ChangeLog key={logActor ?? 'all'} actor={logActor} />}
+          {section === 'site' && role === 'super' && <Settings key="site" settingsKey="site" schemaName="siteSchema" intro="Name, menu, contact details, footer, social links and search engines." />}
+          {section === 'theme' && role === 'super' && <Settings key="theme" settingsKey="theme" schemaName="themeSchema" viewHref="/" intro="Site colours for dark and light mode. Leave a colour blank to keep the original." />}
           {section === 'media' && <Media />}
           {section === 'account' && <Account email={session?.user.email ?? ''} />}
         </div>

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { api } from './runtime';
 import { db } from './db';
 
 async function token() {
@@ -9,7 +10,7 @@ async function token() {
 /** Log an account event on the server (it emails you when it matters). Never throws. */
 export async function reportEvent(event: string): Promise<void> {
   try {
-    await fetch('/api/security', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` }, body: JSON.stringify({ event }), keepalive: true });
+    await fetch(api('/api/security'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` }, body: JSON.stringify({ event }), keepalive: true });
   } catch { /* best effort */ }
 }
 
@@ -79,7 +80,7 @@ export async function timesBreached(pw: string): Promise<number | null> {
 }
 
 export async function recoveryApi(action: 'status' | 'generate' | 'use', code?: string): Promise<{ ok: boolean; data: any }> {
-  const res = await fetch('/api/mfa-recovery', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` }, body: JSON.stringify({ action, code }) });
+  const res = await fetch(api('/api/mfa-recovery'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` }, body: JSON.stringify({ action, code }) });
   const data = await res.json().catch(() => ({}));
   return { ok: res.ok, data };
 }

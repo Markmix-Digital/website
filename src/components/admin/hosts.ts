@@ -1,14 +1,15 @@
 // The dashboard lives at /dashboard, or on its own subdomain when DASHBOARD_HOST is set.
 // Each section has a real address, e.g. /dashboard/leads.
 import { SECTION_IDS } from './sections';
+import { runtime } from './runtime';
 
 const SITE = (import.meta.env.SITE as string | undefined)?.replace(/\/$/, '') || 'https://markmix-digital.vercel.app';
 
 /** True when the dashboard is being served from its own subdomain. */
-export const onOwnHost = () => typeof location !== 'undefined' && !/^\/dashboard(\/|$)/.test(location.pathname);
+export const onOwnHost = () => runtime.embedded || (typeof location !== 'undefined' && !/^\/dashboard(\/|$)/.test(location.pathname));
 
 /** Path prefix of the dashboard on this host: "" on the subdomain, "/dashboard" otherwise. */
-export const dashboardBase = () => (onOwnHost() ? '' : '/dashboard');
+export const dashboardBase = () => (runtime.basePath ?? (onOwnHost() ? '' : '/dashboard'));
 
 /** Where the dashboard lives on this host: "/" on the subdomain, "/dashboard" otherwise. */
 export const dashboardPath = () => dashboardBase() || '/';
@@ -29,4 +30,4 @@ export function sectionFromUrl(): string | null {
 }
 
 /** A link to the public website. On the subdomain, paths like "/projects" are dashboard sections, so point at the main site. */
-export const siteUrl = (path = '/') => (onOwnHost() ? `${SITE}${path}` : path);
+export const siteUrl = (path = '/') => (runtime.embedded ? `${runtime.siteOrigin}${path}` : onOwnHost() ? `${SITE}${path}` : path);

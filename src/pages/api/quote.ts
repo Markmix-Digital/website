@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { json, isEmail, clean, readBody, rateLimited, verifyTurnstile, sendTo, fill, ownerAddress, dashboardLink } from '../../lib/api';
+import { json, isEmail, clean, readBody, rateLimited, verifyTurnstile, sendTo, fill, mailConfig, dashboardLink } from '../../lib/api';
 import { serviceClient } from '../../lib/supabase';
 import { getContent } from '../../lib/content';
 
@@ -32,19 +32,18 @@ export const POST: APIRoute = async ({ request }) => {
   const { error } = await db.from('mm_leads').insert(lead);
   if (error) { console.error('[quote]', error.message); return json({ error: 'Sorry, something went wrong. Please try again or contact us directly.' }, 500); }
 
-  const { site, contact } = await getContent();
-  const to = (import.meta.env.CONTACT_TO_EMAIL as string | undefined) || site.email || ownerAddress();
+  const [{ contact }, mail] = await Promise.all([getContent(), mailConfig()]);
+  const first = lead.name.split(' ')[0];
   const details = [
     ['Name', lead.name], ['Company', lead.company], ['Email', lead.email], ['Phone / WhatsApp', lead.phone],
     ['Project', lead.project_type], ['Budget', lead.budget], ['Timeline', lead.timeline],
   ].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
   await Promise.allSettled([
-    sendTo({ to, replyTo: lead.email, subject: `New quote request: ${lead.project_type || 'project'} from ${lead.name}`, text: `${details}\n\n${lead.message}\n\nOpen in the dashboard: ${dashboardLink('/leads')}` }),
-    contact.autoReplySubject && sendTo({
+    mail.notifyOnLead && sendTo({ to: mail.notify, replyTo: lead.email, subject: `New quote request: ${lead.project_type || 'project'} from ${lead.name}`, text: `${details}\n\n${lead.message}\n\nOpen in the dashboard: ${dashboardLink('/leads')}` }),
+    mail.autoReply && contact.autoReplySubject && sendTo({
       to: lead.email,
-      replyTo: site.email || to,
-      subject: fill(contact.autoReplySubject, { name: lead.name.split(' ')[0], project_type: lead.project_type || 'project' }),
-      text: fill(contact.autoReplyBody, { name: lead.name.split(' ')[0], project_type: (lead.project_type || 'project').toLowerCase() }),
+      subject: fill(contact.autoReplySubject, { name: first, project_type: lead.project_type || 'project' }),
+      text: fill(contact.autoReplyBody, { name: first, project_type: (lead.project_type || 'project').toLowerCase() }),
     }),
   ]);
   return json({ ok: true });

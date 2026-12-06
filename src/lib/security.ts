@@ -27,14 +27,18 @@ const LABELS: Record<SecurityEvent, string> = {
   github_skips_2fa_off: 'GitHub sign-in asks for your 2FA code again',
 };
 
-/** The signed-in user behind a bearer token, if the token is genuine and the user is an admin. */
+/** The signed-in user behind a bearer token, if the token is genuine and the user is an admin (you or a Markmix admin). */
 export async function adminFromToken(token: string | null): Promise<{ user: User; claims: Record<string, unknown>; db: SupabaseClient } | null> {
   const db = serviceClient();
   if (!db || !token) return null;
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) return null;
-  const { data: admin } = await db.from('admins').select('user_id').eq('user_id', data.user.id).maybeSingle();
-  if (!admin) return null;
+  // You (lordbismark.me admin) or an active Markmix admin.
+  const [{ data: admin }, { data: staff }] = await Promise.all([
+    db.from('admins').select('user_id').eq('user_id', data.user.id).maybeSingle(),
+    db.from('mm_staff').select('user_id').eq('user_id', data.user.id).eq('active', true).maybeSingle(),
+  ]);
+  if (!admin && !staff) return null;
   let claims: Record<string, unknown> = {};
   try { claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8')); } catch { /* ignore */ }
   return { user: data.user, claims, db };

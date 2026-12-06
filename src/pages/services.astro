@@ -2,22 +2,28 @@
 import Layout from '../layouts/Layout.astro';
 import Services from '../components/blocks/Services.astro';
 import Process from '../components/blocks/Process.astro';
+import Faq from '../components/blocks/Faq.astro';
 import CtaBand from '../components/blocks/CtaBand.astro';
 import { getContent } from '../lib/content';
+import { pageInfo, shownSections } from '../lib/page';
+import { defaults } from '../content/defaults';
 export const prerender = false;
 const content = await getContent();
 const { services, home, site } = content;
+const info = pageInfo(content, services.page, services.title, services.intro);
+const sections = shownSections(services.page, defaults.services.page);
 const ld = { '@type': 'ItemList', itemListElement: services.items.map((s, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Service', name: s.title, description: s.text, provider: { '@id': `${(Astro.site?.href ?? '').replace(/\/$/, '')}/#org` } } })) };
 ---
-<Layout title={`${services.title} | ${site.name} ${site.nameAccent}`} description={services.intro} content={content} jsonLd={ld} ogKicker="Services">
+<Layout title={info.title} description={info.description} noindex={info.noindex} ogImageUrl={info.ogImageUrl} content={content} jsonLd={ld} ogKicker={info.kicker || 'Services'}>
   <header class="page-head wrap">
-    <p class="kicker">Services</p>
+    {info.kicker && <p class="kicker">{info.kicker}</p>}
     <h1>{services.title}</h1>
-    <p class="lead">{services.intro}</p>
+    {services.intro && <p class="lead">{services.intro}</p>}
   </header>
-  <section class="section wrap" style="padding-top:2.5rem">
-    <Services items={services.items} currency={content.pricing.currency} detailed />
-  </section>
-  <Process process={content.process} />
-  <CtaBand title={home.ctaTitle} text={home.ctaText} button={home.ctaButton} whatsapp={site.whatsapp} />
+  {sections.map((id) =>
+    id === 'list' ? <section class="section wrap" style="padding-top:2.5rem"><Services items={services.items} currency={content.pricing.currency} detailed /></section>
+    : id === 'process' ? <Process process={content.process} />
+    : id === 'faq' ? <Faq faq={content.faq} />
+    : id === 'cta' ? <CtaBand title={home.ctaTitle} text={home.ctaText} button={home.ctaButton} whatsapp={site.whatsapp} />
+    : null)}
 </Layout>

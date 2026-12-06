@@ -10,6 +10,16 @@ await db.exec(`
   create role anon; create role authenticated; create role service_role bypassrls;
   create schema auth;
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('test.jwt', true), ''), '{}')::jsonb $$;
+  create table auth.users (id uuid primary key, email text);
+  create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid, status text);
+  grant usage on schema auth to anon, authenticated, service_role;
+  grant select on auth.mfa_factors to anon, authenticated;
+  grant execute on function auth.uid(), auth.jwt() to anon, authenticated, service_role;
+  create schema storage; grant usage on schema storage to anon, authenticated; create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+  alter table storage.objects enable row level security;
+  grant select, insert, update, delete on storage.objects to anon, authenticated;
+  insert into auth.users values ('11111111-1111-1111-1111-111111111111', 'me@example.com'), ('33333333-3333-3333-3333-333333333333', 'editor@example.com'), ('22222222-2222-2222-2222-222222222222', 'stranger@example.com');
   create table public.admins (user_id uuid primary key);
   create function public.is_admin() returns boolean language sql stable security definer as $$ select exists (select 1 from public.admins where user_id = auth.uid()) $$;
   grant execute on function public.is_admin() to anon, authenticated;
@@ -23,8 +33,8 @@ let n = 0;
 const ok = (name) => console.log(`✓ ${++n}. ${name}`);
 ok('markmix.sql runs, and runs again without errors');
 
-async function as(role, uid, fn) {
-  await db.exec(`set role ${role}; select set_config('test.uid', '${uid ?? ''}', false);`);
+async function as(role, uid, fn, jwt = {}) {
+  await db.exec(`set role ${role}; select set_config('test.uid', '${uid ?? ''}', false); select set_config('test.jwt', '${JSON.stringify(jwt)}', false);`);
   try { return await fn(); } finally { await db.exec('reset role;'); }
 }
 const fails = async (p) => { try { await p; return false; } catch { return true; } };
@@ -64,6 +74,59 @@ await as('authenticated', ADMIN, async () => {
   assert.ok(await fails(db.query(`insert into mm_settings (key, value) values ('random', '{}')`)), 'settings key check');
 });
 ok('the admin can manage leads, settings and hidden projects; bad values are rejected');
+
+// ── Markmix admins (staff) ──
+const EDITOR = '33333333-3333-3333-3333-333333333333';
+await as('authenticated', ADMIN, () => db.query(`insert into mm_staff (user_id, email, name) values ($1, 'editor@example.com', 'Ed')`, [EDITOR]));
+await as('authenticated', EDITOR, async () => {
+  assert.equal((await db.query(`select public.mm_role() as r`)).rows[0].r, 'admin');
+  assert.equal((await db.query(`select * from mm_leads`)).rows.length, 1, 'admin sees leads');
+  await db.query(`insert into mm_projects (slug, title) values ('by-editor', 'Editor project')`);
+  await db.query(`insert into mm_settings (key, value) values ('services', '{"title":"Edited"}') on conflict (key) do update set value = excluded.value`);
+  await db.query(`insert into storage.objects (bucket_id, name) values ('media', 'markmix/photo.png')`);
+  assert.ok(await fails(db.query(`insert into storage.objects (bucket_id, name) values ('media', 'lordbismark/photo.png')`)), 'only the markmix/ folder');
+  for (const key of ['site', 'theme', 'mail']) {
+    assert.ok(await fails(db.query(`insert into mm_settings (key, value) values ($1, '{}') on conflict (key) do update set value = excluded.value`, [key])), `core key ${key} blocked`);
+  }
+  const upd = await db.query(`update mm_settings set value = '{"name":"Hacked"}' where key = 'site' returning key`).catch(() => ({ rows: [] }));
+  assert.equal(upd.rows.length, 0, 'cannot change site settings');
+  assert.equal((await db.query(`select * from mm_audit`).catch(() => ({ rows: [] }))).rows.length, 0, 'cannot read the change log');
+  assert.ok(await fails(db.query(`insert into mm_staff (user_id, email) values ($1, 'x')`, [STRANGER])), 'cannot add admins');
+  assert.equal((await db.query(`select * from mm_staff`)).rows.length, 1, 'sees only own entry');
+}, { email: 'editor@example.com', aal: 'aal1' });
+ok('a Markmix admin can edit content, leads and markmix/ media, but not core settings, admins or the change log');
+
+await db.exec(`insert into auth.mfa_factors (user_id, status) values ('${EDITOR}', 'verified')`);
+await as('authenticated', EDITOR, async () => {
+  assert.equal((await db.query(`select public.mm_role() as r`)).rows[0].r, null);
+  assert.equal((await db.query(`select * from mm_leads`)).rows.length, 0);
+}, { aal: 'aal1' });
+await as('authenticated', EDITOR, async () => {
+  assert.equal((await db.query(`select public.mm_role() as r`)).rows[0].r, 'admin');
+}, { aal: 'aal2' });
+ok('a Markmix admin with 2FA on must enter their code first');
+
+await as('authenticated', ADMIN, () => db.query(`update mm_staff set active = false where user_id = $1`, [EDITOR]));
+await as('authenticated', EDITOR, async () => {
+  assert.equal((await db.query(`select public.mm_role() as r`)).rows[0].r, null);
+  assert.ok(await fails(db.query(`insert into mm_projects (slug, title) values ('after-removal', 'x')`)));
+}, { aal: 'aal2' });
+ok('switching an admin off takes their access away immediately');
+
+await as('authenticated', ADMIN, async () => {
+  const log = (await db.query(`select actor_email, actor_role, action, table_name, row_label from mm_audit order by id`)).rows;
+  const byEditor = log.filter((l) => l.actor_email === 'editor@example.com');
+  assert.ok(byEditor.some((l) => l.table_name === 'mm_projects' && l.action === 'insert' && l.row_label === 'Editor project'));
+  assert.ok(byEditor.some((l) => l.table_name === 'mm_settings' && l.row_label === 'services' && l.actor_role === 'admin'));
+  assert.ok(log.some((l) => l.actor_email === 'Website contact form' || l.actor_email === 'System'));
+  assert.equal((await db.query(`select public.mm_role() as r`)).rows[0].r, 'super');
+  assert.ok(await fails(db.query(`delete from mm_audit`)), 'log cannot be deleted');
+}, { email: 'me@example.com' });
+await as('authenticated', STRANGER, async () => {
+  assert.equal((await db.query(`select public.mm_role() as r`)).rows[0].r, null);
+  assert.ok(await fails(db.query(`insert into storage.objects (bucket_id, name) values ('media', 'markmix/x.png')`)));
+});
+ok('every change is logged with who made it; only you can read the log; strangers get nothing');
 
 const t = (await db.query(`select updated_at > created_at as touched from mm_leads where email = 'ama@example.com'`)).rows[0];
 assert.ok(t.touched !== false);

@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { getContent } from './content';
 
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -63,34 +64,63 @@ export async function verifyTurnstile(request: Request, body: Record<string, unk
 /** Replace {placeholders} in an email template. */
 export const fill = (tpl: string, vars: Record<string, string>) => tpl.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 
-export const fromAddress = () => (import.meta.env.CONTACT_FROM_EMAIL as string) || 'Markmix Digital <onboarding@resend.dev>';
-export const ownerAddress = () => (import.meta.env.CONTACT_TO_EMAIL as string) || 'iamlordbismark@gmail.com';
+// ── Email ───────────────────────────────────────────────────────────────────
+// Settings come from Dashboard → Email (super admin). Anything left blank there falls back to the
+// Vercel environment variables, which are the same ones lordbismark.me uses for now.
+const envFrom = () => (import.meta.env.CONTACT_FROM_EMAIL as string | undefined) || 'Markmix Digital <onboarding@resend.dev>';
+const addressOf = (v: string) => (v.match(/<([^>]+)>/)?.[1] ?? v).trim();
+export const ownerAddress = () => ((import.meta.env.CONTACT_TO_EMAIL as string | undefined) || 'iamlordbismark@gmail.com').split(',')[0].trim();
 
-/** Send an email to anyone (auto-replies, newsletter confirmations, dashboard replies). */
-export async function sendTo(opts: { to: string; subject: string; text: string; replyTo?: string; headers?: Record<string, string> }) {
+export async function mailConfig() {
+  const { mail, site } = await getContent();
+  const fromAddr = (mail.fromEmail || '').trim() && isEmail(mail.fromEmail.trim()) ? mail.fromEmail.trim() : addressOf(envFrom());
+  const name = (mail.fromName || '').replace(/[<>"\r\n]/g, '').trim() || 'Markmix Digital';
+  const listed = (mail.notifyTo ?? []).map((e) => String(e).trim()).filter(isEmail);
+  const envTo = ((import.meta.env.CONTACT_TO_EMAIL as string | undefined) || '').split(',').map((e) => e.trim()).filter(isEmail);
+  const notify = listed.length ? listed : envTo.length ? envTo : isEmail(site.email || '') ? [site.email] : [ownerAddress()];
+  const replyTo = [mail.replyTo, site.email].map((e) => (e || '').trim()).find(isEmail) || notify[0];
+  return {
+    from: `${name} <${fromAddr}>`,
+    notify,
+    replyTo,
+    notifyOnLead: mail.notifyOnLead !== false,
+    autoReply: mail.autoReply !== false,
+    signature: mail.signature || name,
+    configured: Boolean(import.meta.env.RESEND_API_KEY),
+  };
+}
+
+/** Send an email (lead alerts, automatic replies, security notices). */
+export async function sendTo(opts: { to: string | string[]; subject: string; text: string; replyTo?: string; headers?: Record<string, string> }) {
   const key = import.meta.env.RESEND_API_KEY as string | undefined;
-  if (!key) return { ok: false, skipped: true };
+  if (!key) return { ok: false, skipped: true, error: 'RESEND_API_KEY is not set in Vercel' };
+  const cfg = await mailConfig();
   const { data, error } = await new Resend(key).emails.send({
-    from: fromAddress(), to: [opts.to], replyTo: opts.replyTo ?? ownerAddress(), subject: opts.subject, text: opts.text, headers: opts.headers,
+    from: cfg.from, to: Array.isArray(opts.to) ? opts.to : [opts.to], replyTo: opts.replyTo ?? cfg.replyTo, subject: opts.subject, text: opts.text, headers: opts.headers,
   });
   if (error) console.error('[mail]', error);
   return { ok: !error, id: data?.id, error: error?.message };
 }
 
+/** Email the people in Dashboard → Email → "Send alerts to". */
 export async function sendMail(opts: { subject: string; text: string; replyTo?: string }) {
-  const key = import.meta.env.RESEND_API_KEY as string | undefined;
-  if (!key) return { ok: false, skipped: true };
-  const resend = new Resend(key);
-  const { data, error } = await resend.emails.send({
-    from: fromAddress(),
-    to: [ownerAddress()],
-    replyTo: opts.replyTo,
-    subject: opts.subject,
-    text: opts.text,
-  });
-  if (error) console.error('[mail]', error);
-  return { ok: !error, id: data?.id };
+  const cfg = await mailConfig();
+  return sendTo({ to: cfg.notify, subject: opts.subject, text: opts.text, replyTo: opts.replyTo });
 }
+
+// ── Cross-site requests from ctrl.lordbismark.me (the super admin dashboard) ──
+const ADMIN_ORIGINS = () => ((import.meta.env.ADMIN_ORIGINS as string | undefined) || 'https://ctrl.lordbismark.me,https://lordbismark.me')
+  .split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
+
+/** CORS headers for an allowed dashboard origin (none for anything else). */
+export function corsFor(request: Request): Record<string, string> {
+  const origin = request.headers.get('origin') || '';
+  const ok = ADMIN_ORIGINS().includes(origin) || (import.meta.env.DEV && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
+  return ok ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'authorization, content-type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '600', Vary: 'Origin' } : {};
+}
+export const preflight = (request: Request) => new Response(null, { status: 204, headers: corsFor(request) });
+export const corsJson = (request: Request, body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...corsFor(request) } });
 
 /** The dashboard's address, for links in emails: dashboardLink('/guest'). */
 export function dashboardLink(path = ''): string {

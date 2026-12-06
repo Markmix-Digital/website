@@ -1,26 +1,30 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { getContent } from '../lib/content';
+import { pageInfo, shownSections } from '../lib/page';
+import { defaults } from '../content/defaults';
 export const prerender = false;
 const content = await getContent();
 const { contact, site } = content;
-const wa = site.whatsapp ? `https://wa.me/${site.whatsapp.replace(/\D/g, '')}` : '';
+const info = pageInfo(content, contact.page, contact.title, contact.intro);
+const show = new Set(shownSections(contact.page, defaults.contact.page));
+const wa = show.has('whatsapp') && site.whatsapp ? `https://wa.me/${site.whatsapp.replace(/\D/g, '')}` : '';
 ---
-<Layout title={`${contact.title} | ${site.name} ${site.nameAccent}`} description={contact.intro} content={content} ogKicker="Contact">
+<Layout title={info.title} description={info.description} noindex={info.noindex} ogImageUrl={info.ogImageUrl} content={content} ogKicker={info.kicker || 'Contact'}>
   <section class="page-head wrap">
     <div class="contact">
       <div class="side">
-        <p class="kicker">Contact</p>
+        {info.kicker && <p class="kicker">{info.kicker}</p>}
         <h1>{contact.title}</h1>
         <p class="lead">{contact.intro}</p>
         {contact.promise && <p class="promise"><span class="dot" aria-hidden="true"></span>{contact.promise}</p>}
-        <ul class="channels">
+        {show.has('details') && <ul class="channels">
           {site.email && <li><span>Email</span><a href={`mailto:${site.email}`}>{site.email}</a></li>}
           {wa && <li><span>WhatsApp</span><a href={wa} rel="noopener">{site.whatsapp}</a></li>}
           {site.phone && <li><span>Phone</span><a href={`tel:${site.phone.replace(/\s/g, '')}`}>{site.phone}</a></li>}
           {site.location && <li><span>Based in</span>{site.location}</li>}
           {site.hours && <li><span>Hours</span>{site.hours}</li>}
-        </ul>
+        </ul>}
         {wa && <a class="btn btn-ghost" href={wa} rel="noopener">Chat on WhatsApp instead</a>}
       </div>
 

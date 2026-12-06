@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { asset } from './runtime';
 import { db } from './db';
 import { recoveryApi, reportEvent } from './security';
 import { StrengthMeter, newPasswordProblem } from './PasswordBits';
@@ -35,9 +36,9 @@ export function AuthShell({ children, step }: { children: preact.ComponentChildr
     <div class="auth">
       <aside class="auth-side" aria-hidden="true">
         <div class="auth-side-in">
-          <span class="auth-logo"><span class="brand-mark" aria-hidden="true"><img src="/logo.png" alt="" width="32" height="32" /></span> Markmix <em>Digital</em></span>
+          <span class="auth-logo"><span class="brand-mark" aria-hidden="true"><img src={asset('/logo.png')} alt="" width="32" height="32" /></span> Markmix <em>Digital</em></span>
           <div class="auth-hello">
-            <span class="auth-avatar auth-logo" aria-hidden="true"><img src="/logo.png" alt="" width="64" height="64" /></span>
+            <span class="auth-avatar auth-logo" aria-hidden="true"><img src={asset('/logo.png')} alt="" width="64" height="64" /></span>
             <p class="auth-kicker">{greeting()}</p>
             <p class="auth-big">Everything on <span>Markmix Digital</span>, in one place.</p>
           </div>
@@ -54,7 +55,7 @@ export function AuthShell({ children, step }: { children: preact.ComponentChildr
           <button type="button" class="icon-btn" aria-label="Switch light or dark mode" onClick={toggleTheme}>◐</button>
         </header>
         <div class="auth-box">
-          <span class="auth-logo auth-logo-sm" aria-hidden="true"><span class="brand-mark" aria-hidden="true"><img src="/logo.png" alt="" width="32" height="32" /></span> Markmix <em>Digital</em></span>
+          <span class="auth-logo auth-logo-sm" aria-hidden="true"><span class="brand-mark" aria-hidden="true"><img src={asset('/logo.png')} alt="" width="32" height="32" /></span> Markmix <em>Digital</em></span>
           {step && <p class="auth-step">{step}</p>}
           {!online && <p class="adm-msg warn" role="status">You're offline. Check your connection, then try again.</p>}
           {children}
@@ -244,7 +245,7 @@ export function Login() {
   );
 }
 
-export function SetPassword({ onDone }: { onDone: () => void }) {
+export function SetPassword({ onDone, welcome = false }: { onDone: () => void; welcome?: boolean }) {
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [busy, setBusy] = useState(false);
@@ -262,10 +263,10 @@ export function SetPassword({ onDone }: { onDone: () => void }) {
     onDone();
   }
   return (
-    <AuthShell step="Password reset">
+    <AuthShell step={welcome ? 'Welcome' : 'Password reset'}>
       <form class="auth-form" onSubmit={submit}>
-        <h1>Choose a new password</h1>
-        <p class="adm-muted">Use 10 or more characters. A few random words work well.</p>
+        <h1>{welcome ? 'Welcome! Choose your password' : 'Choose a new password'}</h1>
+        <p class="adm-muted">{welcome ? 'You’ve been added as an admin of the Markmix Digital website. Choose a password to finish setting up your account. ' : ''}Use 10 or more characters. A few random words work well.</p>
         <label class="adm-field"><span>New password</span>
           <input class="adm-input" type="password" autocomplete="new-password" required value={pw} onInput={(e) => setPw(e.currentTarget.value)} />
         </label>
