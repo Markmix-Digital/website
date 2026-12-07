@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { json, isEmail, clean, readBody, rateLimited, verifyTurnstile, sendTo, fill, mailConfig, dashboardLink } from '../../lib/api';
 import { serviceClient } from '../../lib/supabase';
 import { getContent } from '../../lib/content';
+import { channelOf } from '../../lib/channel';
 
 export const prerender = false;
 
@@ -22,7 +23,15 @@ export const POST: APIRoute = async ({ request }) => {
     timeline: clean(body.timeline, 80),
     message: clean(body.message, 5000),
     source: clean(body.source, 40) || 'contact',
+    // Where they came from (saved in their browser on their first visit; see Layout.astro)
+    landing_page: clean(body.src_landing_page, 200),
+    referrer: clean(body.src_referrer, 300),
+    utm_source: clean(body.src_utm_source, 80),
+    utm_medium: clean(body.src_utm_medium, 80),
+    utm_campaign: clean(body.src_utm_campaign, 120),
+    channel: '',
   };
+  lead.channel = channelOf(lead);
   if (!lead.name) return json({ error: 'Please tell us your name.' }, 400);
   if (!isEmail(lead.email)) return json({ error: 'Please enter a valid email address.' }, 400);
   if (lead.message.length < 10) return json({ error: 'Please tell us a little more about your project (at least a sentence).' }, 400);
@@ -36,7 +45,7 @@ export const POST: APIRoute = async ({ request }) => {
   const first = lead.name.split(' ')[0];
   const details = [
     ['Name', lead.name], ['Company', lead.company], ['Email', lead.email], ['Phone / WhatsApp', lead.phone],
-    ['Project', lead.project_type], ['Budget', lead.budget], ['Timeline', lead.timeline],
+    ['Project', lead.project_type], ['Budget', lead.budget], ['Timeline', lead.timeline], ['Came from', lead.channel],
   ].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
   await Promise.allSettled([
     mail.notifyOnLead && sendTo({ to: mail.notify, replyTo: lead.email, subject: `New quote request: ${lead.project_type || 'project'} from ${lead.name}`, text: `${details}\n\n${lead.message}\n\nOpen in the dashboard: ${dashboardLink('/leads')}` }),

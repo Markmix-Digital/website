@@ -27,6 +27,8 @@ It creates the Markmix tables (settings, projects, pages, leads, admins and the 
    | `PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | optional: same as lordbismark.me, after adding the Vercel address to that Turnstile widget's hostnames |
    | `PUBLIC_GITHUB_LOGIN` | optional: `onebismark` for "Continue with GitHub" |
    | `ADMIN_ORIGINS` | optional: sites allowed to run the dashboard from elsewhere. Default `https://ctrl.lordbismark.me,https://lordbismark.me` |
+   | `PAYSTACK_SECRET_KEY` | optional: turns on online payments (see **Payments** below) |
+   | `CRON_SECRET` | optional: any random 32+ character string; turns on the daily reminders and weekly summary (see **Emails on a schedule**) |
 
    The email settings can also be changed later in **Dashboard → Email** (anything left blank there uses these Vercel values).
 
@@ -59,14 +61,57 @@ https://markmix-digital.vercel.app/**
 
 In the dashboard:
 
-- **Site & footer:** email, WhatsApp number, phone and social links.
+- **Site & footer:** email, WhatsApp number (0244 123 456 or +233… both work), phone and social links. The green **WhatsApp** button on every page uses this number; switch it off or change its first message there too.
+- **Site & footer → Location for Google:** street, city, region, Google Maps link and your Google Business Profile link. Google reads these from every page.
 - **Pricing:** real prices (blank prices show "Custom quote").
 - **Work:** add cover images and the full story for each project.
 - **About:** your photo and story.
+- **Work → each project → Results:** up to 6 numbers (“+40% / online orders in 3 months”). They show on the project page and its card.
+- **Testimonials:** quotes from clients. Only quotes with **Client said yes to showing this** ticked appear on the site; link a quote to a project to show it on that project's page too.
 
-## Free tools
+## Where leads come from
 
-The free tools at `/tools` run entirely in the browser and need no setup. MXPass stays on lordbismark.me (lordbismark.me/mxpass); the Tools page links to it, and old `/tools/mxpass` links here redirect there.
+Every quote request records how the person first found the site (Google, Instagram, WhatsApp, lordbismark.me, Direct…), the first page they saw and, if present, the `utm_` campaign. You see it on each lead, in the CSV export and in **Overview → Where leads come from**. Tip: share links like `https://markmix-digital.vercel.app/?utm_source=instagram&utm_campaign=december` so campaigns show by name.
+
+## Payments (Paystack)
+
+1. Create a [Paystack](https://dashboard.paystack.com) business account (Ghana: card + mobile money) and finish its business verification.
+2. **Settings → API Keys & Webhooks:** copy the **Secret key** into Vercel as `PAYSTACK_SECRET_KEY` (start with the `sk_test_…` key, switch to `sk_live_…` when ready) and redeploy.
+3. On the same page, set **Webhook URL** to `https://markmix-digital.vercel.app/api/paystack`.
+4. In the dashboard: **Payments → New payment request** (or **Request payment** on a lead). Send the link by email, WhatsApp or copy it. The client pays on Paystack's page; the request turns **Paid** and you both get an email. Paid in cash or by transfer? Use **Mark paid** and add a note.
+
+The amount and currency are checked with Paystack before anything is marked paid, and card details never touch this site.
+
+## Emails on a schedule
+
+With `CRON_SECRET` set in Vercel, add the same value in GitHub → **Markmix-Digital/website → Settings → Secrets and variables → Actions → New repository secret** named `CRON_SECRET`. Then:
+
+- **Every morning:** an email if any lead is still **New** after 2 days, or a payment request has waited 7+ days (each lead is mentioned at most once a day). Nothing to report = no email.
+- **Every Monday:** last week's leads by where they came from, money received, and what your admins changed.
+
+Turn either off in **Dashboard → Email**. To test now: GitHub → **Actions → Scheduled emails → Run workflow**.
+
+## Uptime alerts
+
+GitHub checks the main pages and `/api/health` every hour. If something is down, it opens an issue labelled **site-down** (GitHub emails you); it closes it when the site is back. Turn on email notifications for this repo in GitHub (Watch → All activity, or at least Issues) to get them.
+
+## Google
+
+- **Search Console:** go to [search.google.com/search-console](https://search.google.com/search-console), add a **URL prefix** property for `https://markmix-digital.vercel.app/`, verify with the **HTML tag** method (paste the tag into **Site & footer → Google Search Console code**, press **Publish now**, then click **Verify**), then **Sitemaps → add** `sitemap-index.xml`.
+- **Google Business Profile:** create it at [business.google.com](https://business.google.com) with the same name, phone and address as **Location for Google**, add the website link, then paste the profile's share link into **Site & footer → Google Business Profile link**.
+
+## Free tools and MXPass
+
+The free tools at `/tools` run entirely in the browser and need no setup.
+
+**MXPass lives only here:** `markmix-digital.vercel.app/tools/mxpass`. The old addresses (lordbismark.me/tools/mxpass, lordbismark.me/mxpass and onebismark-mxpass.vercel.app) now show a "MXPass has moved" page that offers any vaults saved in that browser as downloads, then sends people here. Updates arrive automatically every day through the **Update MXPass** workflow (it opens a pull request).
+
+To use the optional cloud storage in MXPass on this address:
+
+1. In each cloud app console, add the redirect URI `https://markmix-digital.vercel.app/tools/mxpass/cloud` (Dropbox App Console, Google Cloud OAuth client, Microsoft Entra app registration).
+2. In GitHub → **Markmix-Digital/website → Settings → Secrets and variables → Actions → Variables**, add the same values you used on lordbismark.me: `MXPASS_DROPBOX_APP_KEY`, `MXPASS_GDRIVE_CLIENT_ID`, `MXPASS_ONEDRIVE_CLIENT_ID`. Then run **Actions → Update MXPass → Run workflow**.
+
+Fingerprint unlock is tied to the website address, so people set it up once more on the new address.
 
 ## Later: a custom domain
 

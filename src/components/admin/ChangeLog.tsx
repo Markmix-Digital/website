@@ -16,6 +16,7 @@ const TABLES: Record<string, { label: string; pk: string }> = {
   mm_pages: { label: 'Page', pk: 'slug' },
   mm_leads: { label: 'Lead', pk: 'id' },
   mm_staff: { label: 'Admin', pk: 'user_id' },
+  mm_payments: { label: 'Payment', pk: 'id' },
 };
 const SETTING_NAMES: Record<string, string> = {
   site: 'Site & footer', theme: 'Colours', mail: 'Email', home: 'Homepage', services: 'Services', pricing: 'Pricing', process: 'How we work',

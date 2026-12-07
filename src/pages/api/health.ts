@@ -38,6 +38,13 @@ export const GET: APIRoute = async () => {
     env,
     projects_readable: projects,
     quote_form_can_save: { ok: leads.ok, error: 'error' in leads ? leads.error : undefined },
+    // Optional features (not errors when off)
+    features: {
+      emails: Boolean(import.meta.env.RESEND_API_KEY),
+      payments_paystack: Boolean(import.meta.env.PAYSTACK_SECRET_KEY),
+      scheduled_emails: Boolean(import.meta.env.CRON_SECRET),
+      spam_check_turnstile: Boolean(import.meta.env.TURNSTILE_SECRET_KEY),
+    },
     tip: !env.PUBLIC_SUPABASE_URL
       ? 'Add the env vars in Vercel for Production and Preview, then redeploy.'
       : !projects.ok

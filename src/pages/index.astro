@@ -7,6 +7,7 @@ import Pricing from '../components/blocks/Pricing.astro';
 import About from '../components/blocks/About.astro';
 import Faq from '../components/blocks/Faq.astro';
 import CtaBand from '../components/blocks/CtaBand.astro';
+import Testimonials from '../components/blocks/Testimonials.astro';
 import { getContent, getProjects } from '../lib/content';
 import { defaults, HOME_BLOCKS, type HomeBlockId } from '../content/defaults';
 
@@ -72,6 +73,7 @@ const ticker = home.ticker.filter(Boolean);
             <div class="work">{featured.map((p) => <ProjectCard project={p} />)}</div>
           </section>
         );
+      case 'testimonials': return <Testimonials testimonials={content.testimonials} />;
       case 'process': return <Process process={content.process} />;
       case 'pricing': return <Pricing pricing={content.pricing} />;
       case 'about': return <About about={content.about} />;

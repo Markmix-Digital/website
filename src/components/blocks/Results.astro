@@ -1,0 +1,21 @@
+---
+// Results on a project ("+40% orders", "3 weeks to launch"): proof that the work paid off.
+interface Props { results?: { value: string; label: string }[]; compact?: boolean }
+const list = (Astro.props.results ?? []).filter((r) => r && r.value?.trim());
+const { compact = false } = Astro.props;
+---
+{list.length > 0 && (
+  <ul class:list={['results', { compact }]}>
+    {list.slice(0, compact ? 1 : 6).map((r) => <li><strong>{r.value}</strong>{r.label && <span>{r.label}</span>}</li>)}
+  </ul>
+)}
+<style>
+  .results { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: 1rem; }
+  .results li { display: grid; gap: .2rem; padding: 1.1rem 1.25rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+  .results strong { font-family: var(--font-display); font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.1; color: var(--accent); letter-spacing: -0.02em; }
+  .results span { color: var(--muted); font-size: .9rem; }
+  .compact { display: flex; }
+  .compact li { padding: .35rem .7rem; border-radius: 999px; grid-auto-flow: column; align-items: baseline; gap: .4rem; background: var(--accent-soft); border-color: transparent; }
+  .compact strong { font-size: .95rem; }
+  .compact span { font-size: .8rem; }
+</style>

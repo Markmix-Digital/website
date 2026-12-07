@@ -1,8 +1,9 @@
 ---
+import { waNumber as toWa, waUrl } from '../../lib/whatsapp';
 import type { Link } from '../../content/defaults';
 interface Props { title: string; text?: string; button: Link; whatsapp?: string }
 const { title, text, button, whatsapp } = Astro.props;
-const wa = whatsapp ? `https://wa.me/${whatsapp.replace(/\D/g, '')}` : '';
+const wa = whatsapp ? waUrl(whatsapp) : '';
 ---
 <section class="section wrap">
   <div class="band" data-reveal>

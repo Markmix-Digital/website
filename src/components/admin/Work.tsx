@@ -8,10 +8,12 @@ import { useUnsaved, confirmLeave } from './unsaved';
 export interface Project {
   id?: string; slug: string; title: string; category: string; client: string; year: string; summary: string; body: string;
   cover_url: string; gallery: string[]; tags: string[]; link_url: string; link_label: string; featured: boolean; published: boolean; sort_order: number;
+  results: { value: string; label: string }[]; seo_title?: string; seo_description?: string; noindex?: boolean;
 }
 const blank = (order: number): Project => ({
   slug: '', title: '', category: 'Website', client: '', year: String(new Date().getFullYear()), summary: '', body: '',
   cover_url: '', gallery: [], tags: [], link_url: '', link_label: 'Visit the site', featured: false, published: true, sort_order: order,
+  results: [], seo_title: '', seo_description: '', noindex: false,
 });
 const CATEGORIES = ['Website', 'Web app', 'Branding', 'Consulting'];
 
@@ -24,7 +26,7 @@ export function Work({ editId }: { editId?: string }) {
   const load = () => db()!.from('mm_projects').select('*').order('sort_order').order('created_at', { ascending: false })
     .then(({ data, error }) => {
       if (error) setMsg({ kind: 'error', text: friendlyError(error.message) });
-      const list = ((data as Project[]) ?? []).map((p) => ({ ...p, gallery: p.gallery ?? [], tags: p.tags ?? [] }));
+      const list = ((data as Project[]) ?? []).map((p) => ({ ...p, gallery: p.gallery ?? [], tags: p.tags ?? [], results: Array.isArray(p.results) ? p.results : [] }));
       setRows(list);
       if (editId === 'new') setEditing(blank(list.length));
       else if (editId) setEditing(list.find((p) => p.id === editId) ?? null);
@@ -91,7 +93,7 @@ function ProjectEditor({ project, onClose }: { project: Project; onClose: (msg?:
     const slug = slugify(p.slug || p.title);
     if (!p.title.trim()) { setMsg('Give the project a name.'); return; }
     setBusy(true); setMsg('');
-    const { id, created_at, updated_at, ...row } = { ...p, slug } as Project & { created_at?: string; updated_at?: string };
+    const { id, created_at, updated_at, ...row } = { ...p, slug, results: p.results.filter((r) => r.value.trim()) } as Project & { created_at?: string; updated_at?: string };
     const q = id ? db()!.from('mm_projects').update(row).eq('id', id) : db()!.from('mm_projects').insert(row);
     const { error } = await q;
     setBusy(false);
@@ -138,6 +140,21 @@ function ProjectEditor({ project, onClose }: { project: Project; onClose: (msg?:
       </section>
 
       <section class="adm-card adm-fields">
+        <h2>Results</h2>
+        <p class="adm-muted adm-small">The numbers that prove it worked, e.g. <strong>+40%</strong> “more orders”, <strong>3 weeks</strong> “from idea to launch”. The first one also shows on the project’s card.</p>
+        <div class="adm-results">
+          {p.results.map((r, i) => (
+            <div class="adm-results-row" key={i}>
+              <input class="adm-input" placeholder="+40%" value={r.value} aria-label="Number" onInput={(e) => set('results', p.results.map((x, k) => (k === i ? { ...x, value: e.currentTarget.value } : x)))} />
+              <input class="adm-input" placeholder="more orders in 3 months" value={r.label} aria-label="What it means" onInput={(e) => set('results', p.results.map((x, k) => (k === i ? { ...x, label: e.currentTarget.value } : x)))} />
+              <button class="adm-btn sm" aria-label="Remove" onClick={() => set('results', p.results.filter((_, k) => k !== i))}>✕</button>
+            </div>
+          ))}
+        </div>
+        {p.results.length < 6 && <button class="adm-btn sm" onClick={() => set('results', [...p.results, { value: '', label: '' }])}>Add a result</button>}
+      </section>
+
+      <section class="adm-card adm-fields">
         <h2>Case study</h2>
         <label class="adm-field"><span>The story</span>
           <textarea class="adm-input adm-md" rows={14} value={p.body} placeholder={'## The challenge\nWhat the client needed…\n\n## What we did\n- …\n\n## The result\n…'} onInput={(e) => set('body', e.currentTarget.value)} />
@@ -160,6 +177,13 @@ function ProjectEditor({ project, onClose }: { project: Project; onClose: (msg?:
           </div>
           <button class="adm-btn sm" onClick={() => pickMedia((u) => setP((x) => ({ ...x, gallery: [...x.gallery, u] })))}>Add image</button>
         </div>
+      </section>
+
+      <section class="adm-card adm-fields">
+        <h2>Google & sharing</h2>
+        <label class="adm-field"><span>Title in Google (blank = the project name)</span><input class="adm-input" value={p.seo_title ?? ''} onInput={(e) => set('seo_title', e.currentTarget.value)} /></label>
+        <label class="adm-field"><span>Description in Google (blank = the summary)</span><textarea class="adm-input" rows={2} value={p.seo_description ?? ''} onInput={(e) => set('seo_description', e.currentTarget.value)} /></label>
+        <label class="adm-check"><input type="checkbox" checked={!!p.noindex} onChange={(e) => set('noindex', e.currentTarget.checked)} /> Hide this project from Google</label>
       </section>
 
       <section class="adm-card adm-fields">

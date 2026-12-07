@@ -35,6 +35,10 @@ export const PAGE_SECTIONS = {
   contact: { details: 'Contact details', whatsapp: 'WhatsApp button' },
 } as const;
 
+/** Client quotes. Only ones marked "client said yes" are ever shown. */
+export interface Testimonial { quote: string; name: string; role: string; company: string; photo: string; project: string; permission: boolean }
+export interface TestimonialsSettings { title: string; intro: string; items: Testimonial[] }
+
 /** Email settings (super admin only). Blank = use the Vercel settings (the same ones as lordbismark.me). */
 export interface MailSettings {
   fromName: string;
@@ -43,6 +47,10 @@ export interface MailSettings {
   notifyTo: string[];
   notifyOnLead: boolean;
   autoReply: boolean;
+  /** Daily email about quote requests still marked New after 2 days. */
+  dailyReminders: boolean;
+  /** Monday email: the week's leads, payments and what your admins changed. */
+  weeklySummary: boolean;
   signature: string;
 }
 
@@ -59,8 +67,21 @@ export interface SiteSettings {
   email: string;
   phone: string;
   whatsapp: string;
+  /** Floating WhatsApp button on every page (needs the number above). */
+  whatsappButton: boolean;
+  whatsappMessage: string;
   location: string;
   hours: string;
+  /** For Google (local business details) and the contact page. */
+  streetAddress: string;
+  city: string;
+  region: string;
+  country: string;
+  postalCode: string;
+  mapsUrl: string;
+  googleBusinessUrl: string;
+  priceRange: string;
+  areaServed: string;
   socials: { label: string; href: string }[];
   footerBlurb: string;
   footerLinks: Link[];
@@ -79,11 +100,12 @@ export interface SiteSettings {
 export interface ThemeColors { bg: string; surface: string; text: string; muted: string; accent: string }
 export interface ThemeSettings { defaultMode: 'dark' | 'light' | 'system'; dark: ThemeColors; light: ThemeColors }
 
-export type HomeBlockId = 'stats' | 'services' | 'work' | 'process' | 'pricing' | 'about' | 'faq' | 'cta';
+export type HomeBlockId = 'stats' | 'services' | 'work' | 'testimonials' | 'process' | 'pricing' | 'about' | 'faq' | 'cta';
 export const HOME_BLOCKS: Record<HomeBlockId, string> = {
   stats: 'Numbers strip',
   services: 'Services',
   work: 'Featured work',
+  testimonials: 'What clients say',
   process: 'How we work',
   pricing: 'Pricing',
   about: 'About / founder',
@@ -173,9 +195,10 @@ export interface SiteContent {
   case_study: CaseStudySettings;
   tools: ToolsSettings;
   notfound: NotFoundSettings;
+  testimonials: TestimonialsSettings;
 }
 export type SettingsKey = keyof SiteContent;
-export const SETTINGS_KEYS: SettingsKey[] = ['site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound'];
+export const SETTINGS_KEYS: SettingsKey[] = ['site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials'];
 /** Only the super admin can change these (they could break the whole site). Must match mm_core_key() in markmix.sql. */
 export const CORE_KEYS: SettingsKey[] = ['site', 'theme', 'mail'];
 
@@ -198,7 +221,18 @@ export const defaults: SiteContent = {
     email: '',
     phone: '',
     whatsapp: '',
+    whatsappButton: true,
+    whatsappMessage: 'Hi Markmix Digital, I’d like to talk about a project.',
     location: 'Kumasi, Ghana',
+    streetAddress: '',
+    city: 'Kumasi',
+    region: 'Ashanti',
+    country: 'GH',
+    postalCode: '',
+    mapsUrl: '',
+    googleBusinessUrl: '',
+    priceRange: '',
+    areaServed: 'Ghana',
     hours: 'Mon–Sat, 8am–6pm GMT',
     socials: [
       { label: 'Instagram', href: 'https://instagram.com/markmixhq' },
@@ -240,6 +274,8 @@ export const defaults: SiteContent = {
     notifyTo: [],
     notifyOnLead: true,
     autoReply: true,
+    dailyReminders: true,
+    weeklySummary: true,
     signature: 'Markmix Digital',
   },
 
@@ -264,6 +300,7 @@ export const defaults: SiteContent = {
       { id: 'stats', show: true },
       { id: 'services', show: true },
       { id: 'work', show: true },
+      { id: 'testimonials', show: true },
       { id: 'process', show: true },
       { id: 'pricing', show: false },
       { id: 'about', show: true },
@@ -384,6 +421,11 @@ export const defaults: SiteContent = {
     factType: 'Type',
     factYear: 'Year',
   },
+  testimonials: {
+    title: 'What clients say',
+    intro: '',
+    items: [],
+  },
   notfound: {
     kicker: '404',
     title: 'This page doesn’t exist',
@@ -400,7 +442,7 @@ export const defaults: SiteContent = {
     note: 'No sign-up, no ads, nothing uploaded. Need a tool like this for your business? We can build it.',
     noteButton: { label: 'Talk to us', href: '/contact?type=Web%20app%20%2F%20tool' },
     items: [
-      { name: 'MXPass', href: 'https://lordbismark.me/mxpass', text: 'A private, offline password manager. Works with KeePass files and keeps everything on your device.', icon: '🔐', tag: 'Security' },
+      { name: 'MXPass', href: '/tools/mxpass', text: 'A private, offline password manager. Works with KeePass files and keeps everything on your device.', icon: '🔐', tag: 'Security' },
       { name: 'QR Code Generator', href: '/tools/qr-code-generator', text: 'Clean QR codes for links, text, email and phone numbers. Download as PNG.', icon: '▦', tag: 'Create' },
       { name: 'File Converter', href: '/tools/file-converter', text: 'Convert images to PNG, JPG, WebP or AVIF, resize them and shrink file sizes.', icon: '⇄', tag: 'Images' },
       { name: 'ZIP Creator', href: '/tools/zip-creator', text: 'Bundle files into a ZIP archive right in your browser.', icon: '🗜', tag: 'Files' },

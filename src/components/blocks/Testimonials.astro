@@ -1,0 +1,41 @@
+---
+// "What clients say". Only quotes marked "the client said yes" are shown (Dashboard → Testimonials).
+import type { TestimonialsSettings, Testimonial } from '../../content/defaults';
+interface Props { testimonials: TestimonialsSettings; only?: string; heading?: boolean }
+const { testimonials, only, heading = true } = Astro.props;
+const items: Testimonial[] = (testimonials.items ?? []).filter((t) => t.permission && t.quote?.trim() && t.name?.trim() && (!only || t.project === only));
+const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+---
+{items.length > 0 && (
+  <section class="section wrap" aria-labelledby={only ? undefined : 'clients-h'}>
+    {heading && (
+      <header class="section-head">
+        <div><h2 id="clients-h">{testimonials.title}</h2>{testimonials.intro && <p>{testimonials.intro}</p>}</div>
+      </header>
+    )}
+    <div class:list={['quotes', { single: items.length === 1 }]}>
+      {items.map((t) => (
+        <figure class="quote" data-reveal>
+          <blockquote><p>“{t.quote.trim()}”</p></blockquote>
+          <figcaption>
+            {t.photo ? <img src={t.photo} alt="" width="48" height="48" loading="lazy" decoding="async" /> : <span class="ph" aria-hidden="true">{initials(t.name)}</span>}
+            <span><strong>{t.name}</strong>{(t.role || t.company) && <small>{[t.role, t.company].filter(Boolean).join(', ')}</small>}</span>
+          </figcaption>
+          {t.project && !only && <a class="case" href={`/work/${t.project}`}>See the project →</a>}
+        </figure>
+      ))}
+    </div>
+  </section>
+)}
+<style>
+  .quotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem; }
+  .quotes.single { grid-template-columns: minmax(0, 46rem); }
+  .quote { display: flex; flex-direction: column; gap: 1.25rem; padding: 1.75rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+  blockquote p { font-size: 1.08rem; line-height: 1.6; color: var(--text-strong); }
+  figcaption { display: flex; align-items: center; gap: .8rem; margin-top: auto; }
+  figcaption img, .ph { width: 3rem; height: 3rem; border-radius: 50%; object-fit: cover; flex: none; }
+  .ph { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-family: var(--font-display); }
+  figcaption span { display: grid; }
+  small { color: var(--muted); font-size: .85rem; }
+  .case { font-size: .88rem; font-weight: 600; color: var(--accent); text-decoration: none; }
+</style>

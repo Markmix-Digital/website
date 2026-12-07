@@ -3,13 +3,22 @@ import Layout from '../../layouts/Layout.astro';
 import { getContent } from '../../lib/content';
 import { pageInfo, shownSections } from '../../lib/page';
 import { defaults } from '../../content/defaults';
+import mxpassHtml from '../../vendor/mxpass/index.html?raw';
 
 export const prerender = false;
 const content = await getContent();
 const { tools, site } = content;
 const info = pageInfo(content, tools.page, tools.title, tools.metaDescription || tools.intro);
 const show = new Set(shownSections(tools.page, defaults.tools.page));
-const items = tools.items.filter((t) => t.name && t.href);
+// MXPass lives only here now: any saved link to its old home on lordbismark.me points to /tools/mxpass.
+const items = tools.items
+  .filter((t) => t.name && t.href)
+  .map((t) => (/^https?:\/\/(www\.)?lordbismark\.me\/(tools\/)?mxpass\/?$/i.test(t.href) ? { ...t, href: '/tools/mxpass' } : t));
+// MXPass's start-up files (script, styles, fonts), fetched quietly in the background on fast connections
+// so the password manager opens instantly when it's clicked.
+const mxpassFiles = items.some((t) => t.href === '/tools/mxpass')
+  ? [...mxpassHtml.matchAll(/<(?:script|link)[^>]+(?:src|href)="(\/tools\/mxpass\/assets\/[^"]+\.(?:js|css|woff2))"/g)].map((m) => m[1])
+  : [];
 const base = (Astro.site?.href ?? Astro.url.origin).replace(/\/$/, '');
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -53,6 +62,21 @@ const jsonLd = {
       </div>
     )}
   </section>
+  <script is:inline define:vars={{ mxpassFiles }}>
+    (function () {
+      var c = navigator.connection;
+      if (!mxpassFiles.length || (c && (c.saveData || (c.effectiveType && c.effectiveType !== '4g')))) return;
+      var warm = function () {
+        mxpassFiles.forEach(function (href) {
+          var l = document.createElement('link');
+          l.rel = 'prefetch'; l.href = href; l.crossOrigin = 'anonymous';
+          document.head.appendChild(l);
+        });
+      };
+      var later = function () { 'requestIdleCallback' in window ? requestIdleCallback(warm, { timeout: 3000 }) : setTimeout(warm, 1500); };
+      document.readyState === 'complete' ? later() : addEventListener('load', later, { once: true });
+    })();
+  </script>
 </Layout>
 
 <style>

@@ -75,6 +75,7 @@ export function Overview({ nav, role }: { nav: Nav; role: Role | null }) {
         </div>
       </section>
 
+      <LeadSources />
       {role === 'super' && <RecentChanges nav={nav} />}
       {role === 'admin' && (
         <section class="adm-card">
@@ -83,5 +84,37 @@ export function Overview({ nav, role }: { nav: Nav; role: Role | null }) {
         </section>
       )}
     </>
+  );
+}
+
+/** Where quote requests came from in the last 90 days (Google, Instagram, lordbismark.me…). */
+function LeadSources() {
+  const [rows, setRows] = useState<[string, number, number][] | null>(null);
+  useEffect(() => {
+    const since = new Date(Date.now() - 90 * 864e5).toISOString();
+    db()!.from('mm_leads').select('channel,status').gte('created_at', since).neq('status', 'spam').then(({ data }) => {
+      const m = new Map<string, [number, number]>();
+      for (const r of (data as { channel: string; status: string }[]) ?? []) {
+        const k = r.channel || 'Before tracking started';
+        const v = m.get(k) ?? [0, 0];
+        v[0]++; if (r.status === 'won') v[1]++;
+        m.set(k, v);
+      }
+      setRows([...m].map(([k, [n, w]]) => [k, n, w] as [string, number, number]).sort((a, b) => b[1] - a[1]));
+    });
+  }, []);
+  const max = Math.max(1, ...(rows ?? []).map((r) => r[1]));
+  return (
+    <section class="adm-card">
+      <h2>Where leads come from</h2>
+      <p class="adm-muted adm-small">Last 90 days. Add <code>?utm_source=instagram&amp;utm_campaign=december</code> to links you share to see campaigns here.</p>
+      {rows === null ? <p class="adm-muted">Loading…</p> : rows.length === 0 ? <p class="adm-muted">No quote requests in the last 90 days.</p> : (
+        <ul class="adm-bars">
+          {rows.map(([k, n, w]) => (
+            <li><span class="adm-bar-label">{k}</span><span class="adm-bar"><span style={`width:${Math.round((n / max) * 100)}%`} /></span><span class="adm-bar-n">{n}{w > 0 && <small> · {w} won</small>}</span></li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

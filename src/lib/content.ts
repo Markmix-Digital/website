@@ -5,6 +5,7 @@ export { merge };
 
 export interface Project {
   id: string;
+  results?: { value: string; label: string }[];
   seo_title?: string;
   seo_description?: string;
   noindex?: boolean;

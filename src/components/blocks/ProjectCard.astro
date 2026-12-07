@@ -1,5 +1,6 @@
 ---
 import type { Project } from '../../lib/content';
+import Results from './Results.astro';
 interface Props { project: Project; large?: boolean }
 const { project: p, large = false } = Astro.props;
 const initials = p.title.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
@@ -14,6 +15,7 @@ const initials = p.title.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUp
     <span class="project-meta">{[p.category, p.year].filter(Boolean).join(' · ')}</span>
     <h3>{p.title}</h3>
     {p.summary && <p>{p.summary}</p>}
+    <Results results={p.results} compact />
     {p.tags.length > 0 && <ul class="tags">{p.tags.slice(0, 4).map((t) => <li>{t}</li>)}</ul>}
   </div>
 </a>
