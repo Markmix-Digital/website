@@ -60,22 +60,23 @@ const socialLinks = site.socials.map((s) => s.href).filter((h) => /^https?:\/\//
 
 // Who the studio is, for Google (on every public page)
 const org = {
-  '@type': 'ProfessionalService',
+  // An online agency is an Organization; it becomes a local business only once a street address is filled in.
+  '@type': site.streetAddress ? 'ProfessionalService' : 'Organization',
   '@id': `${base}/#org`,
   name: brandName,
   url: `${base}/`,
   description: site.description,
   logo: `${base}/logo.png`,
   image: `${base}/icon-512.png`,
-  // Local business details (Site & footer → Location for Google): help Google Maps and "near me" searches.
+  // Where you work. Address parts only appear if filled in (Site & footer → Office address); otherwise just the country.
   areaServed: site.areaServed || 'Worldwide',
-  address: (site.city || site.location) ? {
+  address: (site.streetAddress || site.city || site.country) ? {
     '@type': 'PostalAddress',
     streetAddress: site.streetAddress || undefined,
-    addressLocality: site.city || site.location.split(',')[0]?.trim(),
+    addressLocality: site.city || undefined,
     addressRegion: site.region || undefined,
     postalCode: site.postalCode || undefined,
-    addressCountry: site.country || site.location.split(',').slice(-1)[0]?.trim(),
+    addressCountry: site.country || undefined,
   } : undefined,
   hasMap: site.mapsUrl || undefined,
   priceRange: site.priceRange || undefined,
