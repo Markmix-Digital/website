@@ -114,8 +114,8 @@ p { text-wrap: pretty; }
 .brand-mark img { width: 100%; height: 100%; object-fit: contain; display: block; }
 /* In light mode the logo sits straight on the page; in dark mode it keeps its off-white tile so the black shows. */
 :root[data-theme='light'] .brand-mark { background: transparent; padding: 0; }
-/* The built-in mx logo needs no tile: dark letters on light pages, light letters on dark pages. */
-.brand-mark-mx { background: transparent; padding: 0; width: 2.4rem; }
+/* The built-in mx logo is a small rounded tile, like the app icon: navy in light mode, white in dark mode. */
+.brand-mark-mx { background: transparent; padding: 0; width: 2.15rem; height: 2.15rem; border-radius: 0; }
 .brand-mark-mx .on-light { display: none; }
 :root[data-theme='light'] .brand-mark-mx .on-light { display: block; }
 :root[data-theme='light'] .brand-mark-mx .on-dark { display: none; }
