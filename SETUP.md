@@ -104,7 +104,7 @@ GitHub checks the main pages and `/api/health` every hour. If something is down,
 
 The free tools at `/tools` run entirely in the browser and need no setup.
 
-**MXPass lives only here:** `markmix-digital.vercel.app/tools/mxpass`. The old addresses (lordbismark.me/tools/mxpass, lordbismark.me/mxpass and onebismark-mxpass.vercel.app) now show a "MXPass has moved" page that offers any vaults saved in that browser as downloads, then sends people here. Updates arrive automatically every day through the **Update MXPass** workflow (it opens a pull request).
+**MXPass lives only here:** `markmix-digital.vercel.app/tools/mxpass`. The old addresses (lordbismark.me/tools/mxpass, lordbismark.me/mxpass and onebismark-mxpass.vercel.app) now show a "MXPass has moved" page that offers any vaults saved in that browser as downloads, then sends people here. Updates arrive automatically every day through the **Update MXPass** workflow. It opens a pull request; if GitHub doesn't allow that in this repo, you get an issue named *“MXPass … is ready”* instead: open its link, press **Create pull request**, then merge.
 
 To use the optional cloud storage in MXPass on this address:
 
