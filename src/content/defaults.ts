@@ -254,7 +254,7 @@ export const defaults: SiteContent = {
     copyright: 'Markmix Digital. All rights reserved.',
     copyrightStartYear: '2023',
     iconText: 'M',
-    logoUrl: '/logo.png',
+    logoUrl: '',
     faviconUrl: '',
     ogImageUrl: '',
     googleVerification: '',

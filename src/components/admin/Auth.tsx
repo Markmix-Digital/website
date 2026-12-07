@@ -36,9 +36,9 @@ export function AuthShell({ children, step }: { children: preact.ComponentChildr
     <div class="auth">
       <aside class="auth-side" aria-hidden="true">
         <div class="auth-side-in">
-          <span class="auth-logo"><span class="brand-mark" aria-hidden="true"><img src={asset('/logo.png')} alt="" width="32" height="32" /></span> Markmix <em>Digital</em></span>
+          <span class="auth-logo"><span class="brand-mark" aria-hidden="true"><img src={asset('/logo-dashboard.png')} alt="" width="32" height="32" /></span> Markmix <em>Digital</em></span>
           <div class="auth-hello">
-            <span class="auth-avatar auth-logo" aria-hidden="true"><img src={asset('/logo.png')} alt="" width="64" height="64" /></span>
+            <span class="auth-avatar auth-logo" aria-hidden="true"><img src={asset('/logo-dashboard.png')} alt="" width="64" height="64" /></span>
             <p class="auth-kicker">{greeting()}</p>
             <p class="auth-big">Everything on <span>Markmix Digital</span>, in one place.</p>
           </div>
@@ -55,7 +55,7 @@ export function AuthShell({ children, step }: { children: preact.ComponentChildr
           <button type="button" class="icon-btn" aria-label="Switch light or dark mode" onClick={toggleTheme}>◐</button>
         </header>
         <div class="auth-box">
-          <span class="auth-logo auth-logo-sm" aria-hidden="true"><span class="brand-mark" aria-hidden="true"><img src={asset('/logo.png')} alt="" width="32" height="32" /></span> Markmix <em>Digital</em></span>
+          <span class="auth-logo auth-logo-sm" aria-hidden="true"><span class="brand-mark" aria-hidden="true"><img src={asset('/logo-dashboard.png')} alt="" width="32" height="32" /></span> Markmix <em>Digital</em></span>
           {step && <p class="auth-step">{step}</p>}
           {!online && <p class="adm-msg warn" role="status">You're offline. Check your connection, then try again.</p>}
           {children}

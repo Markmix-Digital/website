@@ -146,9 +146,18 @@ const speculation = {
          so it opens instantly. (Other browsers prefetch on hover via Astro.) -->
     <script type="speculationrules" set:html={JSON.stringify(speculation)} />
     <meta name="theme-color" content={darkBg} id="meta-theme-color" data-dark={darkBg} data-light={lightBg} />
-    <link rel="icon" href="/favicon.ico" sizes="48x48" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {manifest === '/dashboard.webmanifest' ? (
+      <>
+        <link rel="icon" href="/icon-dashboard-64.png" type="image/png" />
+        <link rel="apple-touch-icon" href="/icon-dashboard-192.png" />
+      </>
+    ) : (
+      <>
+        <link rel="icon" href="/favicon.ico" sizes="48x48" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+      </>
+    )}
     <link rel="manifest" href={manifest} />
 
     <!-- Apply the saved (or default) theme before the first paint -->
