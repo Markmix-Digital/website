@@ -128,6 +128,28 @@ await as('authenticated', STRANGER, async () => {
 });
 ok('every change is logged with who made it; only you can read the log; strangers get nothing');
 
+// ── Payments, lead sources, results, testimonials ──
+await as('authenticated', ADMIN, async () => {
+  await db.query(`insert into mm_payments (name, email, description, amount_minor) values ('Ama', 'ama@example.com', 'Website deposit', 150000)`);
+  await db.query(`insert into mm_settings (key, value) values ('testimonials', '{"items":[]}') on conflict (key) do update set value = excluded.value`);
+  await db.query(`update mm_leads set channel = 'Google', utm_campaign = 'dec' where email = 'ama@example.com'`);
+  await db.query(`update mm_projects set results = '[{"value":"+40%","label":"orders"}]' where slug = 'secret-draft'`);
+  const p = (await db.query(`select token, reference, status from mm_payments`)).rows[0];
+  assert.match(p.token, /^[a-f0-9]{32}$/); assert.match(p.reference, /^MMX-[A-F0-9]{10}$/); assert.equal(p.status, 'pending');
+  assert.ok(await fails(db.query(`insert into mm_payments (description, amount_minor) values ('x', 0)`)), 'amount must be positive');
+  assert.ok(await fails(db.query(`update mm_payments set status = 'maybe'`)), 'status check');
+  assert.ok((await db.query(`select 1 from mm_audit where table_name = 'mm_payments'`)).rows.length === 1, 'payments are logged');
+}, { email: 'me@example.com' });
+await as('anon', null, async () => {
+  const r = await db.query(`select * from mm_payments`).catch(() => ({ rows: [] }));
+  assert.equal(r.rows.length, 0, 'visitors cannot list payments');
+  assert.ok(await fails(db.query(`update mm_payments set status = 'paid'`).then((x) => { if (!x.affectedRows) throw new Error('none'); })), 'visitors cannot mark paid');
+});
+await as('authenticated', STRANGER, async () => {
+  assert.equal((await db.query(`select * from mm_payments`)).rows.length, 0, 'signed-in strangers see no payments');
+});
+ok('payments: only you and your admins can see or change them; every change is logged; amounts and statuses are checked');
+
 const t = (await db.query(`select updated_at > created_at as touched from mm_leads where email = 'ama@example.com'`)).rows[0];
 assert.ok(t.touched !== false);
 ok('updated_at is maintained');

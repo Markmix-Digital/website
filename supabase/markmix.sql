@@ -31,7 +31,7 @@ create table if not exists public.mm_settings (
 );
 alter table public.mm_settings drop constraint if exists mm_settings_key_check;
 alter table public.mm_settings add constraint mm_settings_key_check
-  check (key in ('site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound'));
+  check (key in ('site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials'));
 
 -- ── Portfolio / case studies ───────────────────────────────────────────────
 create table if not exists public.mm_projects (
@@ -73,6 +73,8 @@ alter table public.mm_projects add column if not exists seo_description text not
 alter table public.mm_projects add column if not exists noindex boolean not null default false;
 alter table public.mm_pages add column if not exists seo_title text not null default '';
 alter table public.mm_pages add column if not exists og_image text not null default '';
+-- Results shown on a project (e.g. [{"value": "+40%", "label": "more orders"}]).
+alter table public.mm_projects add column if not exists results jsonb not null default '[]'::jsonb;
 
 -- ── Quote requests from the contact form ───────────────────────────────────
 create table if not exists public.mm_leads (
@@ -91,6 +93,28 @@ create table if not exists public.mm_leads (
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
+-- ── Payment requests (paid online with Paystack: cards and mobile money) ────
+create table if not exists public.mm_payments (
+  id            uuid primary key default gen_random_uuid(),
+  token         text not null unique default replace(gen_random_uuid()::text, '-', ''),   -- the private link: /pay?r=<token>
+  reference     text not null unique default 'MMX-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10)),
+  lead_id       uuid references public.mm_leads (id) on delete set null,
+  name          text not null default '',
+  email         text not null default '',
+  description   text not null default '',
+  amount_minor  bigint not null check (amount_minor > 0),  -- in pesewas (GH₵1 = 100)
+  currency      text not null default 'GHS',
+  status        text not null default 'pending' check (status in ('pending', 'paid', 'failed', 'cancelled')),
+  paid_at       timestamptz,
+  channel       text not null default '',                  -- card, mobile_money, bank… (from Paystack) or "manual"
+  paystack_id   text not null default '',
+  note          text not null default '',
+  created_by    uuid,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+create index if not exists mm_payments_created_idx on public.mm_payments (created_at desc);
+
 -- ── Markmix admins (added by you in the dashboard) ─────────────────────────
 create table if not exists public.mm_staff (
   user_id     uuid primary key references auth.users (id) on delete cascade,
@@ -169,9 +193,12 @@ begin
   end if;
   k := coalesce(r ->> 'key', r ->> 'slug', r ->> 'id', r ->> 'user_id', '');
   if tg_table_name = 'mm_projects' then k := r ->> 'id'; end if;
-  lbl := coalesce(nullif(r ->> 'title', ''), nullif(r ->> 'name', ''), nullif(r ->> 'email', ''), r ->> 'key', k);
+  lbl := coalesce(nullif(r ->> 'title', ''), nullif(r ->> 'description', ''), nullif(r ->> 'name', ''), nullif(r ->> 'email', ''), r ->> 'key', k);
   if auth.uid() is null then
-    who := case when tg_table_name = 'mm_leads' and tg_op = 'INSERT' then 'Website contact form' else 'System' end;
+    who := case
+      when tg_table_name = 'mm_leads' and tg_op = 'INSERT' then 'Website contact form'
+      when tg_table_name = 'mm_payments' then 'Paystack (payment)'
+      else 'System' end;
   end if;
   insert into public.mm_audit (actor, actor_email, actor_role, action, table_name, row_key, row_label, old_row, new_row)
   values (
@@ -183,13 +210,23 @@ begin
 end;
 $$;
 
+-- Where each lead came from (first visit on this browser): Google, Instagram, a campaign link…
+alter table public.mm_leads add column if not exists channel text not null default '';
+alter table public.mm_leads add column if not exists landing_page text not null default '';
+alter table public.mm_leads add column if not exists referrer text not null default '';
+alter table public.mm_leads add column if not exists utm_source text not null default '';
+alter table public.mm_leads add column if not exists utm_medium text not null default '';
+alter table public.mm_leads add column if not exists utm_campaign text not null default '';
+-- Daily reminder emails: when this lead was last included.
+alter table public.mm_leads add column if not exists reminded_at timestamptz;
+
 create index if not exists mm_leads_created_idx on public.mm_leads (created_at desc);
 create index if not exists mm_projects_order_idx on public.mm_projects (sort_order, created_at desc);
 
 do $$
 declare t text;
 begin
-  foreach t in array array['mm_settings', 'mm_projects', 'mm_pages', 'mm_leads', 'mm_staff'] loop
+  foreach t in array array['mm_settings', 'mm_projects', 'mm_pages', 'mm_leads', 'mm_staff', 'mm_payments'] loop
     execute format('drop trigger if exists %1$s_touch on public.%1$s', t);
     execute format('create trigger %1$s_touch before update on public.%1$s for each row execute function public.mm_touch()', t);
     execute format('drop trigger if exists %1$s_audit on public.%1$s', t);
@@ -207,14 +244,16 @@ alter table public.mm_pages    enable row level security;
 alter table public.mm_leads    enable row level security;
 alter table public.mm_staff    enable row level security;
 alter table public.mm_audit    enable row level security;
+alter table public.mm_payments enable row level security;
 
-revoke all on public.mm_settings, public.mm_projects, public.mm_pages, public.mm_leads, public.mm_staff, public.mm_audit from anon, authenticated;
+revoke all on public.mm_settings, public.mm_projects, public.mm_pages, public.mm_leads, public.mm_staff, public.mm_audit, public.mm_payments from anon, authenticated;
 grant select on public.mm_settings, public.mm_projects, public.mm_pages to anon, authenticated;
 grant insert, update, delete on public.mm_settings, public.mm_projects, public.mm_pages to authenticated;
 grant select, update, delete on public.mm_leads to authenticated;
 grant select, insert, update, delete on public.mm_staff to authenticated;
 grant select on public.mm_audit to authenticated;
-grant all on public.mm_settings, public.mm_projects, public.mm_pages, public.mm_leads, public.mm_staff, public.mm_audit to service_role;
+grant select, insert, update, delete on public.mm_payments to authenticated;
+grant all on public.mm_settings, public.mm_projects, public.mm_pages, public.mm_leads, public.mm_staff, public.mm_audit, public.mm_payments to service_role;
 
 drop policy if exists "mm settings read"  on public.mm_settings;
 drop policy if exists "mm settings admin" on public.mm_settings;
@@ -242,6 +281,10 @@ drop policy if exists "mm leads admin delete" on public.mm_leads;
 create policy "mm leads admin read"   on public.mm_leads for select to authenticated using (public.mm_can_edit());
 create policy "mm leads admin update" on public.mm_leads for update to authenticated using (public.mm_can_edit()) with check (public.mm_can_edit());
 create policy "mm leads admin delete" on public.mm_leads for delete to authenticated using (public.mm_can_edit());
+
+-- Payments: you and Markmix admins. The public pay page reads its one payment on the server (by its private link).
+drop policy if exists "mm payments edit" on public.mm_payments;
+create policy "mm payments edit" on public.mm_payments for all to authenticated using (public.mm_can_edit()) with check (public.mm_can_edit());
 
 -- Admins list: you manage it; each Markmix admin can see (not change) their own entry.
 drop policy if exists "mm staff super" on public.mm_staff;

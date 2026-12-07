@@ -502,3 +502,18 @@ kbd { font-family: var(--font-mono); font-size: .7rem; padding: .08rem .35rem; b
 .adm-mini-log { list-style: none; display: grid; gap: .5rem; font-size: .92rem; }
 .adm-bullets { display: grid; gap: .45rem; padding-left: 1.1rem; color: var(--muted); }
 @media (max-width: 640px) { .adm-change-head { flex-wrap: wrap; } .adm-auto { width: 100%; } }
+
+/* Lead sources */
+.adm-chan { color: var(--muted); }
+.adm-break { word-break: break-all; }
+.adm-bars { list-style: none; display: grid; gap: .55rem; }
+.adm-bars li { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr auto; align-items: center; gap: .75rem; font-size: .9rem; }
+.adm-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-bar { height: .6rem; border-radius: 999px; background: var(--bg); overflow: hidden; border: 1px solid var(--border); }
+.adm-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.adm-bar-n { font-variant-numeric: tabular-nums; font-weight: 600; }
+.adm-bar-n small { font-weight: 400; color: var(--muted); }
+/* Project results editor */
+.adm-results { display: grid; gap: .5rem; }
+.adm-results-row { display: grid; grid-template-columns: 9rem 1fr auto; gap: .5rem; align-items: center; }
+@media (max-width: 560px) { .adm-results-row { grid-template-columns: 1fr; } .adm-bars li { grid-template-columns: 1fr auto; } .adm-bar { grid-column: 1 / -1; order: 3; } }

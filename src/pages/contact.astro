@@ -1,4 +1,5 @@
 ---
+import { waNumber as toWa, waUrl } from '../lib/whatsapp';
 import Layout from '../layouts/Layout.astro';
 import { getContent } from '../lib/content';
 import { pageInfo, shownSections } from '../lib/page';
@@ -8,7 +9,7 @@ const content = await getContent();
 const { contact, site } = content;
 const info = pageInfo(content, contact.page, contact.title, contact.intro);
 const show = new Set(shownSections(contact.page, defaults.contact.page));
-const wa = show.has('whatsapp') && site.whatsapp ? `https://wa.me/${site.whatsapp.replace(/\D/g, '')}` : '';
+const wa = show.has('whatsapp') && site.whatsapp ? waUrl(site.whatsapp) : '';
 ---
 <Layout title={info.title} description={info.description} noindex={info.noindex} ogImageUrl={info.ogImageUrl} content={content} ogKicker={info.kicker || 'Contact'}>
   <section class="page-head wrap">
@@ -22,7 +23,7 @@ const wa = show.has('whatsapp') && site.whatsapp ? `https://wa.me/${site.whatsap
           {site.email && <li><span>Email</span><a href={`mailto:${site.email}`}>{site.email}</a></li>}
           {wa && <li><span>WhatsApp</span><a href={wa} rel="noopener">{site.whatsapp}</a></li>}
           {site.phone && <li><span>Phone</span><a href={`tel:${site.phone.replace(/\s/g, '')}`}>{site.phone}</a></li>}
-          {site.location && <li><span>Based in</span>{site.location}</li>}
+          {site.location && <li><span>Based in</span>{site.mapsUrl ? <a href={site.mapsUrl} rel="noopener" target="_blank">{[site.streetAddress, site.location].filter(Boolean).join(', ')} ↗</a> : [site.streetAddress, site.location].filter(Boolean).join(', ')}</li>}
           {site.hours && <li><span>Hours</span>{site.hours}</li>}
         </ul>}
         {wa && <a class="btn btn-ghost" href={wa} rel="noopener">Chat on WhatsApp instead</a>}
@@ -77,7 +78,13 @@ const wa = show.has('whatsapp') && site.whatsapp ? `https://wa.me/${site.whatsap
     const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
     btn.disabled = true; btn.textContent = 'Sending…'; status!.textContent = ''; status!.className = 'status';
     try {
-      const res = await fetch('/api/quote', { method: 'POST', body: new FormData(form) });
+      const data0 = new FormData(form);
+      // Where they first came from (stored in this browser by the site; see Layout.astro)
+      try {
+        const src = JSON.parse(localStorage.getItem('mm-src') || 'null') || {};
+        for (const k of ['landing_page', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign']) if (src[k]) data0.set(`src_${k}`, String(src[k]));
+      } catch { /* ignore */ }
+      const res = await fetch('/api/quote', { method: 'POST', body: data0 });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
       form.hidden = true;

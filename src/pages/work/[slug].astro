@@ -5,6 +5,8 @@ import CtaBand from '../../components/blocks/CtaBand.astro';
 import { getContent, getProject, getProjects } from '../../lib/content';
 import { renderMarkdown } from '../../lib/markdown';
 import { pageInfo, shownSections } from '../../lib/page';
+import Results from '../../components/blocks/Results.astro';
+import Testimonials from '../../components/blocks/Testimonials.astro';
 import { defaults } from '../../content/defaults';
 export const prerender = false;
 const slug = Astro.params.slug ?? '';
@@ -31,6 +33,7 @@ const facts = [[cs.factClient, project.client], [cs.factType, project.category],
         {project.link_url && <a class="btn btn-primary btn-sm" href={project.link_url} rel={ext(project.link_url)}>{project.link_label || cs.defaultLinkLabel || 'Visit project'} ↗</a>}
       </div>
     </header>
+    {(project.results ?? []).length > 0 && <div class="wrap results-wrap"><Results results={project.results} /></div>}
     {show.has('cover') && project.cover_url && <div class="wrap cover"><img src={project.cover_url} alt={project.title} width="1600" height="1000" fetchpriority="high" /></div>}
     {show.has('story') && html && <div class="wrap narrow prose body" set:html={html} />}
     {show.has('gallery') && project.gallery.length > 0 && (
@@ -38,6 +41,7 @@ const facts = [[cs.factClient, project.client], [cs.factType, project.category],
     )}
     {show.has('tags') && project.tags.length > 0 && <ul class="wrap narrow tags">{project.tags.map((t) => <li>{t}</li>)}</ul>}
   </article>
+  <Testimonials testimonials={content.testimonials} only={project.slug} heading={false} />
   {show.has('more') && others.length > 0 && (
     <section class="section wrap" aria-labelledby="more-h">
       <header class="section-head"><h2 id="more-h">{cs.moreTitle}</h2>{cs.moreLink && <a class="link-more" href="/work">{cs.moreLink}</a>}</header>
@@ -54,6 +58,7 @@ const facts = [[cs.factClient, project.client], [cs.factType, project.category],
   dl { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; }
   dt { font-family: var(--font-mono); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
   dd { font-weight: 600; }
+  .results-wrap { margin-top: 2rem; }
   .cover { margin-top: 2.5rem; }
   .cover img { width: 100%; border-radius: calc(var(--radius) + 6px); border: 1px solid var(--border); }
   .body { margin-top: 3rem; }

@@ -1,0 +1,77 @@
+---
+import { waNumber as toWa, waUrl } from '../lib/whatsapp';
+// A payment request's private page: /pay?r=<link id>. Made in Dashboard → Payments; paid with Paystack.
+// Never cached (live status). Hidden from search engines.
+import Layout from '../layouts/Layout.astro';
+import { getContent } from '../lib/content';
+import { paymentByToken, confirm, paymentsEnabled, money } from '../lib/paystack';
+export const prerender = false;
+
+const content = await getContent();
+const token = Astro.url.searchParams.get('r') ?? '';
+const reference = Astro.url.searchParams.get('reference') || Astro.url.searchParams.get('trxref') || '';
+const error = Astro.url.searchParams.get('e') ?? '';
+let p = await paymentByToken(token);
+// Back from Paystack: check the result with Paystack before showing it.
+if (p && p.status === 'pending' && reference) {
+  try { p = (await confirm(reference)) ?? p; } catch (e) { console.error('[pay verify]', (e as Error).message); }
+}
+Astro.response.headers.set('Cache-Control', 'no-store');
+const contactWa = content.site.whatsapp ? waUrl(content.site.whatsapp) : '';
+const errors: Record<string, string> = {
+  off: 'Online payment isn’t switched on yet. Please contact us to pay another way.',
+  paystack: 'We couldn’t reach the payment service just now. Please try again in a minute.',
+  busy: 'Too many attempts. Please wait a minute and try again.',
+};
+---
+<Layout title={p ? `Payment: ${p.description}` : 'Payment'} description="Secure payment" noindex content={content}>
+  <section class="wrap pay">
+    {!p ? (
+      <div class="card box">
+        <h1>Payment link not found</h1>
+        <p class="muted">Check that you copied the whole link, or contact us for a new one.</p>
+        <a class="btn btn-primary" href="/contact">Contact us</a>
+      </div>
+    ) : (
+      <div class="card box">
+        <p class="kicker">{p.status === 'paid' ? 'Paid' : p.status === 'cancelled' ? 'Cancelled' : 'Payment request'}</p>
+        <h1>{money(p.amount_minor, p.currency)}</h1>
+        <p class="for">{p.description}</p>
+        <dl>
+          {p.name && <div><dt>For</dt><dd>{p.name}</dd></div>}
+          <div><dt>Reference</dt><dd>{p.reference}</dd></div>
+          {p.status === 'paid' && p.paid_at && <div><dt>Paid on</dt><dd>{new Date(p.paid_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}{p.channel && ` · ${p.channel.replace('_', ' ')}`}</dd></div>}
+        </dl>
+        {error && errors[error] && p.status === 'pending' && <p class="err" role="alert">{errors[error]}</p>}
+        {p.status === 'pending' && (paymentsEnabled() ? (
+          <form method="post" action="/api/pay/start">
+            <input type="hidden" name="r" value={p.token} />
+            <button class="btn btn-primary big" type="submit">Pay {money(p.amount_minor, p.currency)}</button>
+            <p class="muted small">Card or mobile money, on Paystack’s secure checkout. We never see your card details.</p>
+          </form>
+        ) : (
+          <p class="muted">Online payment isn’t available yet. Please contact us to pay another way.</p>
+        ))}
+        {p.status === 'paid' && <p class="ok" role="status">✓ Thank you! Your payment was received. A receipt is on its way to your email.</p>}
+        {p.status === 'cancelled' && <p class="muted">This payment request was cancelled. Contact us if you think that’s a mistake.</p>}
+        <p class="help muted small">Questions? {contactWa ? <a href={contactWa} rel="noopener">WhatsApp us</a> : <a href="/contact">Contact us</a>}{content.site.email && <> or email <a href={`mailto:${content.site.email}`}>{content.site.email}</a></>}.</p>
+      </div>
+    )}
+  </section>
+</Layout>
+<style>
+  .pay { min-height: 70vh; display: grid; place-items: center; padding-block: 4rem; }
+  .box { width: min(30rem, 100%); padding: clamp(1.5rem, 4vw, 2.5rem); display: grid; gap: 1rem; }
+  h1 { font-size: clamp(2.4rem, 7vw, 3.4rem); letter-spacing: -0.03em; }
+  .for { font-size: 1.1rem; color: var(--text-strong); }
+  dl { display: grid; gap: .5rem; padding: 1rem 0; border-block: 1px solid var(--border); }
+  dl div { display: flex; justify-content: space-between; gap: 1rem; }
+  dt { color: var(--muted); }
+  dd { font-weight: 600; text-align: right; }
+  .big { width: 100%; min-height: 3.4rem; font-size: 1.05rem; }
+  .small { font-size: .85rem; margin-top: .6rem; }
+  .muted { color: var(--muted); }
+  .err { color: #ef4444; }
+  .ok { color: #22c55e; font-weight: 600; }
+  .help a { color: inherit; }
+</style>

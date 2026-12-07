@@ -180,6 +180,8 @@ export const mailSchema: Field[] = [
     { k: 'notifyTo', label: 'Send new quote requests to (blank = Vercel CONTACT_TO_EMAIL)', type: 'strings' },
     { k: 'notifyOnLead', label: 'Email me about every new quote request', type: 'bool' },
     { k: 'autoReply', label: 'Send the automatic reply to the client (text is in Contact form)', type: 'bool' },
+    { k: 'dailyReminders', label: 'Daily reminder about quote requests still “New” after 2 days', type: 'bool' },
+    { k: 'weeklySummary', label: 'Monday summary: the week’s leads, payments and your admins’ changes', type: 'bool' },
   ] },
 ];
 
@@ -216,9 +218,22 @@ export const siteSchema: Field[] = [
   { k: 'contactInfo', label: 'Contact details', type: 'group', flat: true, open: true, help: 'Shown on the contact page. Blank ones are hidden.', fields: [
     { k: 'email', label: 'Email (quote requests are also sent here)', type: 'text' },
     { k: 'whatsapp', label: 'WhatsApp number with country code (e.g. +233 24 000 0000)', type: 'text' },
+    { k: 'whatsappButton', label: 'Show a floating WhatsApp button on every page', type: 'bool' },
+    { k: 'whatsappMessage', label: 'Message that’s filled in when they tap it', type: 'text' },
     { k: 'phone', label: 'Phone', type: 'text' },
     { k: 'location', label: 'Location', type: 'text' },
     { k: 'hours', label: 'Working hours', type: 'text' },
+  ] },
+  { k: 'local', label: 'Location for Google (Maps and “near me” searches)', type: 'group', flat: true, help: 'Matches your Google Business Profile. Blank fields are left out.', fields: [
+    { k: 'streetAddress', label: 'Street address (optional)', type: 'text' },
+    { k: 'city', label: 'City', type: 'text', placeholder: 'Kumasi' },
+    { k: 'region', label: 'Region', type: 'text', placeholder: 'Ashanti' },
+    { k: 'postalCode', label: 'Postal / GhanaPost GPS code (optional)', type: 'text' },
+    { k: 'country', label: 'Country code', type: 'text', placeholder: 'GH' },
+    { k: 'areaServed', label: 'Where you work', type: 'text', placeholder: 'Ghana' },
+    { k: 'mapsUrl', label: 'Google Maps link to your business', type: 'url' },
+    { k: 'googleBusinessUrl', label: 'Google Business Profile link', type: 'url' },
+    { k: 'priceRange', label: 'Price range for Google (e.g. GH₵1,000–20,000)', type: 'text' },
   ] },
   { k: 'socials', label: 'Social media', type: 'list', itemLabel: 'profile', titleKey: 'label', fields: [
     { k: 'label', label: 'Name (e.g. Instagram)', type: 'text' }, { k: 'href', label: 'Link', type: 'url' },
@@ -248,4 +263,18 @@ export const themeSchema: Field[] = [
   { k: 'defaultMode', label: 'What visitors see first', type: 'select', options: [['dark', 'Dark mode'], ['light', 'Light mode'], ['system', 'Follow their device']], help: 'Visitors can still switch with the sun button.' },
   colours('dark', 'Dark mode'),
   colours('light', 'Light mode'),
+];
+
+export const testimonialsSchema: Field[] = [
+  { k: 'title', label: 'Heading', type: 'text' },
+  { k: 'intro', label: 'Intro (optional)', type: 'text' },
+  { k: 'items', label: 'Quotes', type: 'list', itemLabel: 'quote', titleKey: 'name', help: 'Only real quotes, and only shown once you tick “The client agreed”.', fields: [
+    { k: 'quote', label: 'What they said', type: 'textarea', rows: 3 },
+    { k: 'name', label: 'Name', type: 'text' },
+    { k: 'role', label: 'Role (e.g. Owner)', type: 'text' },
+    { k: 'company', label: 'Company', type: 'text' },
+    { k: 'photo', label: 'Photo (optional, square)', type: 'image' },
+    { k: 'project', label: 'Project link name (optional, shows it on that project too)', type: 'text', placeholder: 'website-for-ama' },
+    { k: 'permission', label: 'The client agreed to have this quote on the website', type: 'bool' },
+  ] },
 ];

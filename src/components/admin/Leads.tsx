@@ -5,6 +5,7 @@ import type { Nav } from './AdminApp';
 export interface Lead {
   id: string; name: string; company: string; email: string; phone: string; project_type: string; budget: string;
   timeline: string; message: string; source: string; status: string; notes: string; created_at: string; updated_at: string;
+  channel?: string; landing_page?: string; referrer?: string; utm_source?: string; utm_medium?: string; utm_campaign?: string;
 }
 const STATUSES: [string, string][] = [['new', 'New'], ['contacted', 'Contacted'], ['proposal', 'Proposal sent'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam']];
 const label = (s: string) => STATUSES.find(([k]) => k === s)?.[1] ?? s;
@@ -34,7 +35,7 @@ export function Leads({ nav, focusId }: { nav: Nav; focusId?: string }) {
     setRows((r) => r && r.filter((x) => x.id !== l.id)); setOpen(null); nav.refreshCounts();
   }
   function exportCsv() {
-    const cols: (keyof Lead)[] = ['created_at', 'status', 'name', 'company', 'email', 'phone', 'project_type', 'budget', 'timeline', 'message', 'notes'];
+    const cols: (keyof Lead)[] = ['created_at', 'status', 'name', 'company', 'email', 'phone', 'project_type', 'budget', 'timeline', 'message', 'notes', 'channel', 'utm_campaign', 'landing_page', 'referrer'];
     const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const csv = [cols.join(','), ...(rows ?? []).map((l) => cols.map((c) => cell(l[c])).join(','))].join('\n');
     const a = document.createElement('a');
@@ -65,14 +66,14 @@ export function Leads({ nav, focusId }: { nav: Nav; focusId?: string }) {
         <div class="adm-card adm-empty"><p class="adm-muted">{rows.length ? 'Nothing matches.' : 'No quote requests yet. When someone sends the form on /contact, it lands here and you get an email.'}</p></div>
       ) : (
         <div class="adm-list">
-          {shown.map((l) => <LeadCard key={l.id} lead={l} open={open === l.id} toggle={() => setOpen(open === l.id ? null : l.id)} update={(p) => update(l.id, p)} remove={() => remove(l)} />)}
+          {shown.map((l) => <LeadCard key={l.id} lead={l} open={open === l.id} toggle={() => setOpen(open === l.id ? null : l.id)} update={(p) => update(l.id, p)} remove={() => remove(l)} requestPayment={() => nav.go('payments', { editId: `new:${l.id}` })} />)}
         </div>
       )}
     </>
   );
 }
 
-function LeadCard({ lead: l, open, toggle, update, remove }: { lead: Lead; open: boolean; toggle: () => void; update: (p: Partial<Lead>) => void; remove: () => void }) {
+function LeadCard({ lead: l, open, toggle, update, remove, requestPayment }: { lead: Lead; open: boolean; toggle: () => void; update: (p: Partial<Lead>) => void; remove: () => void; requestPayment: () => void }) {
   const [notes, setNotes] = useState(l.notes ?? '');
   const wa = l.phone ? `https://wa.me/${l.phone.replace(/\D/g, '').replace(/^0/, '233')}` : '';
   const first = l.name.split(' ')[0];
@@ -81,7 +82,7 @@ function LeadCard({ lead: l, open, toggle, update, remove }: { lead: Lead; open:
     <article class={`adm-card adm-lead${l.status === 'new' ? ' is-new' : ''}`}>
       <button class="adm-lead-head" aria-expanded={open} onClick={toggle}>
         <span class="adm-lead-who"><strong>{l.name}</strong>{l.company && <span class="adm-muted"> · {l.company}</span>}</span>
-        <span class="adm-lead-what">{[l.project_type, l.budget].filter(Boolean).join(' · ')}</span>
+        <span class="adm-lead-what">{[l.project_type, l.budget].filter(Boolean).join(' · ')}{l.channel && <span class="adm-chan"> · via {l.channel}</span>}</span>
         <span class={`adm-pill st-${l.status}`}>{label(l.status)}</span>
         <span class="adm-muted adm-small">{fmtDate(l.created_at)}</span>
       </button>
@@ -92,6 +93,9 @@ function LeadCard({ lead: l, open, toggle, update, remove }: { lead: Lead; open:
             {l.phone && <><dt>Phone</dt><dd><a class="adm-link" href={`tel:${l.phone.replace(/\s/g, '')}`}>{l.phone}</a></dd></>}
             {l.timeline && <><dt>Timeline</dt><dd>{l.timeline}</dd></>}
             {l.budget && <><dt>Budget</dt><dd>{l.budget}</dd></>}
+            {l.channel && <><dt>Came from</dt><dd>{l.channel}{l.utm_campaign && ` · campaign “${l.utm_campaign}”`}{l.utm_medium && ` · ${l.utm_medium}`}</dd></>}
+            {l.landing_page && <><dt>First page</dt><dd>{l.landing_page}</dd></>}
+            {l.referrer && <><dt>Link from</dt><dd class="adm-break">{l.referrer}</dd></>}
           </dl>
           <p class="adm-lead-msg">{l.message}</p>
           <div class="adm-actions">
@@ -102,6 +106,7 @@ function LeadCard({ lead: l, open, toggle, update, remove }: { lead: Lead; open:
                 {STATUSES.map(([k, v]) => <option value={k}>{v}</option>)}
               </select>
             </label>
+            <button class="adm-btn sm" onClick={requestPayment}>Request payment</button>
             <button class="adm-btn sm danger" onClick={remove}>Delete</button>
           </div>
           <label class="adm-field"><span>Private notes</span>

@@ -23,7 +23,8 @@ export default defineConfig({
   adapter: vercel({
     isr: {
       expiration: 60,
-      exclude: [/^\/api\/.+/],
+      // /pay shows a live payment status, so it's never cached.
+      exclude: [/^\/api\/.+/, '/pay'],
       exposeErrBody: true,
       // Lets the dashboard's "Publish now" refresh cached pages instantly (optional).
       ...(process.env.ISR_BYPASS_TOKEN ? { bypassToken: process.env.ISR_BYPASS_TOKEN } : {}),

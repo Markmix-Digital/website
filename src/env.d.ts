@@ -9,6 +9,9 @@ interface ImportMetaEnv {
   readonly PUBLIC_TURNSTILE_SITE_KEY?: string;
   readonly TURNSTILE_SECRET_KEY?: string;
   readonly CRON_SECRET?: string;
+  readonly PAYSTACK_SECRET_KEY?: string;
+  readonly ADMIN_ORIGINS?: string;
+  readonly SITE_URL?: string;
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv;

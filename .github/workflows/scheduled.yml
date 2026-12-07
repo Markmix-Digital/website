@@ -1,0 +1,38 @@
+name: Reminders and weekly summary
+
+# Daily: emails you about quote requests still "New" after 2 days (and payment links unpaid after a week).
+# Mondays: emails a summary of the week (leads, payments, what your admins changed).
+# Needs the same random CRON_SECRET (32+ characters) in Vercel (Environment Variables) and here
+# (Settings → Secrets and variables → Actions → Secrets). Switch each email off in Dashboard → Email.
+on:
+  schedule:
+    - cron: '13 7 * * *'   # daily, 07:13 UTC (Accra time)
+    - cron: '47 6 * * 1'   # Mondays, 06:47 UTC
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'Which email to send now'
+        type: choice
+        options: [daily, weekly]
+        default: daily
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: ${{ vars.SITE_URL || 'https://markmix-digital.vercel.app' }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Send
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "::warning::Add the CRON_SECRET secret to turn these emails on."; exit 0; fi
+          job="${{ github.event.inputs.job }}"
+          if [ -z "$job" ]; then
+            if [ "${{ github.event.schedule }}" = "47 6 * * 1" ]; then job=weekly; else job=daily; fi
+          fi
+          echo "Running $job"
+          curl -fsS --max-time 60 -X POST -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/cron/$job"
