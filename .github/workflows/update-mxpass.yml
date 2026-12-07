@@ -2,7 +2,8 @@ name: Update MXPass
 
 # Pulls the latest MXPass from onebismark/onebismark-mxpass, builds it for /tools/mxpass (its only home),
 # and opens a pull request when it changed. Runs daily and on demand (Actions → Update MXPass → Run).
-# Needs: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+# If GitHub doesn't let Actions open pull requests here (an organisation setting), it opens an issue instead
+# with a one-click link: open it, press "Create pull request", then merge as usual.
 on:
   schedule:
     - cron: '17 4 * * *'
@@ -11,6 +12,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 
 concurrency:
   group: update-mxpass
@@ -50,7 +52,9 @@ jobs:
         run: |
           rm -rf .mxpass-src
           if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard)" ]; then
-            echo "MXPass is up to date."; exit 0
+            echo "MXPass is up to date."
+            for n in $(gh issue list --label mxpass-update --state open --json number -q '.[].number' 2>/dev/null); do gh issue close "$n" --comment "MXPass on the website is up to date."; done
+            exit 0
           fi
           VERSION=$(cat src/vendor/mxpass/VERSION)
           BRANCH="mxpass-update"
@@ -60,6 +64,18 @@ jobs:
           git add -A public/tools/mxpass public/tools/mxpass-sw.js src/vendor/mxpass
           git commit -m "Update MXPass to ${VERSION}"
           git push -f origin "$BRANCH"
-          gh pr view "$BRANCH" >/dev/null 2>&1 || gh pr create --head "$BRANCH" --base main \
-            --title "Update MXPass to ${VERSION}" \
-            --body "Automated update of /tools/mxpass from onebismark/onebismark-mxpass@${VERSION}."
+          if gh pr view "$BRANCH" --json state -q 'select(.state=="OPEN")' 2>/dev/null | grep -q .; then
+            echo "The pull request is already open and now has the newest version."; exit 0
+          fi
+          if gh pr create --head "$BRANCH" --base main \
+              --title "Update MXPass to ${VERSION}" \
+              --body "Automated update of /tools/mxpass from onebismark/onebismark-mxpass@${VERSION}."; then
+            exit 0
+          fi
+          # Actions may not open pull requests in this repo: leave a ready-made link in an issue instead.
+          LINK="https://github.com/${GITHUB_REPOSITORY}/compare/main...${BRANCH}?expand=1&title=Update+MXPass+to+${VERSION// /+}"
+          BODY=$(printf 'MXPass **%s** is ready for the website.\n\n1. Open: %s\n2. Press **Create pull request**, then **Merge** when the checks are green.\n\n(This issue closes itself on the next run after the update is merged.)' "$VERSION" "$LINK")
+          gh label create mxpass-update --color 1D76DB --description "MXPass update ready" 2>/dev/null || true
+          OPEN=$(gh issue list --label mxpass-update --state open --json number -q '.[0].number')
+          if [ -n "$OPEN" ]; then gh issue edit "$OPEN" --title "MXPass ${VERSION} is ready: open the pull request" --body "$BODY"
+          else gh issue create --label mxpass-update --title "MXPass ${VERSION} is ready: open the pull request" --body "$BODY"; fi
