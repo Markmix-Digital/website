@@ -235,7 +235,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
             <span aria-current="page">Markmix Digital</span>
           </div>
         )}
-        <a class="adm-brand" href={siteUrl("/")}><span class="brand-mark" aria-hidden="true"><img src={asset('/logo.png')} alt="" width="32" height="32" /></span> Markmix <em>Digital</em></a>
+        <a class="adm-brand" href={siteUrl("/")}><span class="brand-mark" aria-hidden="true"><img src={asset('/logo-dashboard.png')} alt="" width="32" height="32" /></span> Markmix <em>Digital</em></a>
         {role && <span class={`adm-role ${role}`}>{role === 'super' ? 'Super admin' : 'Admin'}</span>}
         <nav>
           <ul>

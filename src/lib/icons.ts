@@ -1,12 +1,12 @@
-// Favicon and app icons: the Markmix logo on an off-white rounded tile (or the image set in the dashboard).
+// Favicon and app icons: the Markmix mx logo on a light rounded tile (or the image set in the dashboard).
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import grotesk700 from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff?inline';
 import { getContent } from './content';
 import defaultLogo from '../assets/logo-mark.png?inline';
 
-/** Tile colour behind the logo: off-white, so the black and red mark shows in light and dark browser tabs. */
-export const TILE = '#f5f3ee';
+/** Tile colour behind the logo: white, so the mx mark shows in light and dark browser tabs. */
+export const TILE = '#ffffff';
 
 const font = Buffer.from(grotesk700.slice(grotesk700.indexOf(',') + 1), 'base64');
 const hex = (v: string, fallback: string) => (/^#[0-9a-f]{6}$/i.test(v) ? v : fallback);

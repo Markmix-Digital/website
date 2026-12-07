@@ -207,7 +207,7 @@ export const siteSchema: Field[] = [
     { k: 'name', label: 'Name', type: 'text' },
     { k: 'nameAccent', label: 'Name, second word (in blue)', type: 'text' },
     { k: 'titleTemplate', label: 'Page title format ({page} = the page’s own title)', type: 'text', placeholder: '{page} | Markmix Digital' },
-    { k: 'logoUrl', label: 'Logo (square PNG with a transparent background works best)', type: 'image', help: 'Shown in the header and footer, and used as the browser-tab and app icon.' },
+    { k: 'logoUrl', label: 'Logo (square PNG with a transparent background works best)', type: 'image', help: 'Leave blank to use the Markmix mx logo (it switches colours with light and dark mode). An image here replaces it in the header and footer and on the browser-tab and app icons.' },
     { k: 'faviconUrl', label: 'Different browser-tab icon (optional)', type: 'image', help: 'Blank = use the logo.' },
     { k: 'tagline', label: 'Tagline', type: 'text' },
     { k: 'defaultTitle', label: 'Default page title', type: 'text' },
