@@ -1,6 +1,6 @@
 # Markmix Digital website
 
-The website for **Markmix Digital**: websites, web apps and branding from Kumasi, Ghana.
+The website for **Markmix Digital**: websites, web apps and branding from an online agency in Ghana.
 
 - **Public site:** home, services, work (case studies), pricing, about, contact (quote form), plus extra pages like Privacy and Terms.
 - **Dashboard** at `/dashboard`: edit every word, price, project, colour and link on the site, and manage quote requests (leads) from the contact form.

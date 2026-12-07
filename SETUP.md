@@ -62,7 +62,7 @@ https://markmix-digital.vercel.app/**
 In the dashboard:
 
 - **Site & footer:** email, WhatsApp number (0244 123 456 or +233… both work), phone and social links. The green **WhatsApp** button on every page uses this number; switch it off or change its first message there too.
-- **Site & footer → Location for Google:** street, city, region, Google Maps link and your Google Business Profile link. Google reads these from every page.
+- **Site & footer → Where you work, for Google:** who you serve (e.g. *Worldwide*) and your country. Leave the office address blank: Markmix is an online agency, and the site tells Google exactly that.
 - **Pricing:** real prices (blank prices show "Custom quote").
 - **Work:** add cover images and the full story for each project.
 - **About:** your photo and story.
@@ -98,7 +98,7 @@ GitHub checks the main pages and `/api/health` every hour. If something is down,
 ## Google
 
 - **Search Console:** go to [search.google.com/search-console](https://search.google.com/search-console), add a **URL prefix** property for `https://markmix-digital.vercel.app/`, verify with the **HTML tag** method (paste the tag into **Site & footer → Google Search Console code**, press **Publish now**, then click **Verify**), then **Sitemaps → add** `sitemap-index.xml`.
-- **Google Business Profile:** create it at [business.google.com](https://business.google.com) with the same name, phone and address as **Location for Google**, add the website link, then paste the profile's share link into **Site & footer → Google Business Profile link**.
+- **Google Business Profile (optional):** at [business.google.com](https://business.google.com), choose **Online business / I deliver goods and services to my customers**, answer **No** to “Do you want to add a location customers can visit?”, and add your service areas. No address is shown publicly. Paste the profile's share link into **Site & footer → Google Business Profile link**.
 
 ## Free tools and MXPass
 

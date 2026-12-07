@@ -23,7 +23,7 @@ const wa = show.has('whatsapp') && site.whatsapp ? waUrl(site.whatsapp) : '';
           {site.email && <li><span>Email</span><a href={`mailto:${site.email}`}>{site.email}</a></li>}
           {wa && <li><span>WhatsApp</span><a href={wa} rel="noopener">{site.whatsapp}</a></li>}
           {site.phone && <li><span>Phone</span><a href={`tel:${site.phone.replace(/\s/g, '')}`}>{site.phone}</a></li>}
-          {site.location && <li><span>Based in</span>{site.mapsUrl ? <a href={site.mapsUrl} rel="noopener" target="_blank">{[site.streetAddress, site.location].filter(Boolean).join(', ')} ↗</a> : [site.streetAddress, site.location].filter(Boolean).join(', ')}</li>}
+          {site.location && <li><span>{site.streetAddress ? 'Office' : 'Where we work'}</span>{site.mapsUrl ? <a href={site.mapsUrl} rel="noopener" target="_blank">{[site.streetAddress, site.location].filter(Boolean).join(', ')} ↗</a> : [site.streetAddress, site.location].filter(Boolean).join(', ')}</li>}
           {site.hours && <li><span>Hours</span>{site.hours}</li>}
         </ul>}
         {wa && <a class="btn btn-ghost" href={wa} rel="noopener">Chat on WhatsApp instead</a>}
