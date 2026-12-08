@@ -1,9 +1,20 @@
 ---
 import type { PricingSettings, Package } from '../../content/defaults';
+import { defaults } from '../../content/defaults';
+import { priceView, fmt, fill, type Group } from '../../lib/pricing';
 interface Props { pricing: PricingSettings; heading?: boolean }
 const { pricing, heading = true } = Astro.props;
 const uid = Math.random().toString(36).slice(2, 8);
-const price = (p: Package) => (p.price ? `${pricing.currency} ${p.price}` : 'Custom quote');
+const cur = pricing.currency || 'GH₵';
+// Saved settings from before offers existed get the default offers, switched off where unset.
+const o = { ...defaults.pricing.offers, ...(pricing.offers ?? {}) };
+const view = (p: Package, g: Group) => priceView(p, g, { ...pricing, offers: o });
+const disc = o.discount;
+const spots = parseInt(disc.spotsLeft, 10);
+const discText = fill(disc.text, { percent: disc.percent, spots: disc.spotsLeft });
+const depText = fill(o.deposit.text, { percent: o.deposit.percent });
+const instText = fill(o.instalments.text, { count: o.instalments.count });
+const terms = (o.terms ?? []).filter(Boolean);
 ---
 <section class="section wrap" aria-labelledby={`pricing-${uid}`}>
   {heading && (
@@ -12,6 +23,14 @@ const price = (p: Package) => (p.price ? `${pricing.currency} ${p.price}` : 'Cus
       {pricing.intro && <p>{pricing.intro}</p>}
     </header>
   )}
+  {(o.launch.show || disc.show) && (
+    <div class="offers">
+      {o.launch.show && <p class="offer launch"><span class="tag">{o.launch.label}</span> {o.launch.text}</p>}
+      {disc.show && parseFloat(disc.percent) > 0 && (
+        <p class="offer disc"><span class="tag hot">{disc.label}</span> {discText}{Number.isFinite(spots) && spots > 0 && <strong class="spots"> {spots} {spots === 1 ? 'spot' : 'spots'} left.</strong>}</p>
+      )}
+    </div>
+  )}
   <div class="pricing" data-pricing>
     {pricing.monthly.length > 0 && (
       <div class="switch" role="tablist" aria-label="Pricing type">
@@ -19,21 +38,47 @@ const price = (p: Package) => (p.price ? `${pricing.currency} ${p.price}` : 'Cus
         <button role="tab" aria-selected="false" aria-controls={`mo-${uid}`} id={`t2-${uid}`} tabindex="-1">{pricing.monthlyLabel}</button>
       </div>
     )}
-    {[{ id: `one-${uid}`, tab: `t1-${uid}`, list: pricing.oneTime, hidden: false }, { id: `mo-${uid}`, tab: `t2-${uid}`, list: pricing.monthly, hidden: true }].filter((g) => g.list.length).map((g) => (
+    {[{ id: `one-${uid}`, tab: `t1-${uid}`, list: pricing.oneTime, hidden: false, group: 'one-time' as Group }, { id: `mo-${uid}`, tab: `t2-${uid}`, list: pricing.monthly, hidden: true, group: 'monthly' as Group }].filter((g) => g.list.length).map((g) => (
       <div class="plans" id={g.id} role="tabpanel" aria-labelledby={g.tab} hidden={g.hidden}>
-        {g.list.map((p) => (
+        {g.list.map((p) => { const v = view(p, g.group); return (
           <article class:list={['plan', { featured: p.featured }]}>
             {p.featured && <span class="pop">Most popular</span>}
-            <h3>{p.name}</h3>
-            <p class="price"><strong>{price(p)}</strong>{p.price && p.period && <span>{p.period}</span>}{p.price && !p.period && <span> starting</span>}</p>
+            <h3>{p.name}{v.discounted && <span class="off">−{v.discountPercent}%</span>}</h3>
+            <p class="price">
+              {v.discounted && <del aria-label={`was ${cur} ${fmt(v.base!)}`}>{cur} {fmt(v.base!)}</del>}
+              <strong>{v.pay ? `${cur} ${fmt(v.pay)}` : 'Custom quote'}</strong>{v.pay && p.period && <span>{p.period}</span>}{v.pay && !p.period && <span> starting</span>}
+            </p>
+            {v.deposit && <p class="dep">{cur} {fmt(v.deposit)} to start ({v.depositPercent}% deposit)</p>}
+            {p.details && <p class="details">{p.details}</p>}
+            {p.bonus && <p class="bonus">+ {p.bonus}</p>}
             {p.summary && <p class="sum">{p.summary}</p>}
             <ul>{p.features.map((f) => <li>{f}</li>)}</ul>
-            <a class:list={['btn', p.featured ? 'btn-primary' : 'btn-ghost']} href={`/contact?type=${encodeURIComponent(p.name)}`}>{p.price ? 'Get started' : 'Get a quote'}</a>
+            <a class:list={['btn', p.featured ? 'btn-primary' : 'btn-ghost']} href={`/contact?type=${encodeURIComponent(p.name)}`}>{v.pay ? 'Get started' : 'Get a quote'}</a>
           </article>
-        ))}
+        ); })}
       </div>
     ))}
   </div>
+  {(o.deposit.show || o.instalments.show || terms.length > 0) && (
+    <div class="terms">
+      {(o.deposit.show || o.instalments.show) && (
+        <div class="pay-how">
+          <h3>How payment works</h3>
+          <ul>
+            {o.deposit.show && <li>{depText}</li>}
+            {o.instalments.show && <li>{instText}</li>}
+            <li>Pay by mobile money or card through a secure Paystack link.</li>
+          </ul>
+        </div>
+      )}
+      {terms.length > 0 && (
+        <div>
+          <h3>{o.termsTitle}</h3>
+          <ul>{terms.map((t) => <li>{t}</li>)}</ul>
+        </div>
+      )}
+    </div>
+  )}
   {pricing.note && <p class="note">{pricing.note}</p>}
 </section>
 <script>
@@ -67,6 +112,22 @@ const price = (p: Package) => (p.price ? `${pricing.currency} ${p.price}` : 'Cus
   li::before { content: '✓'; color: var(--accent); margin-right: .55rem; font-weight: 700; }
   .plan .btn { margin-top: auto; }
   .note { margin-top: 1.25rem; color: var(--muted); font-size: .9rem; }
+  .offers { display: grid; gap: .6rem; margin-bottom: 1.5rem; }
+  .offer { padding: .8rem 1rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); font-size: .93rem; color: var(--text); }
+  .offer.disc { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--accent-soft); }
+  .tag { display: inline-block; margin-right: .4rem; padding: .12rem .55rem; border-radius: 999px; background: var(--surface2); color: var(--text-strong); font-size: .72rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; vertical-align: 1px; }
+  .tag.hot { background: var(--accent); color: var(--on-accent); }
+  .spots { color: var(--text-strong); }
+  h3 .off { margin-left: .5rem; padding: .1rem .45rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .75rem; font-weight: 700; vertical-align: 2px; }
+  .price del { display: block; color: var(--muted); font-size: .95rem; }
+  .dep { margin-top: -.35rem; font-size: .85rem; color: var(--text); }
+  .details { font-size: .83rem; color: var(--muted); }
+  .bonus { align-self: flex-start; padding: .25rem .65rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .82rem; font-weight: 600; }
+  .terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+  .terms > div { padding: 1.3rem 1.4rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+  .terms h3 { font-size: 1rem; margin-bottom: .7rem; }
+  .terms ul { margin: 0; }
+  @media (max-width: 700px) { .terms { grid-template-columns: 1fr; } }
   @media (max-width: 900px) {
     .plans { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 1rem; padding: .9rem 1.5rem 1rem; margin: 0 -1.5rem; scrollbar-width: none; }
     .plans::-webkit-scrollbar { display: none; }

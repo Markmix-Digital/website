@@ -69,6 +69,20 @@ In the dashboard:
 - **Work → each project → Results:** up to 6 numbers (“+40% / online orders in 3 months”). They show on the project page and its card.
 - **Testimonials:** quotes from clients. Only quotes with **Client said yes to showing this** ticked appear on the site; link a quote to a project to show it on that project's page too.
 
+## Pricing, offers and deposits
+
+**Website → Pricing** holds your packages and, under **Offers, deposit & payment terms**:
+
+- **Launch prices banner:** tells visitors these are early prices (raise them later without awkwardness).
+- **Founding-client discount:** a % off (one-time, monthly or everything) with “spots left”. The site shows the old price crossed out and the new one. Lower *spots left* as clients sign; switch it off at 0.
+- **Deposit:** a % to start; each package shows “GH₵ X to start”.
+- **Instalments:** up to N monthly payments.
+- **Project terms:** what every project includes (rounds of changes, extras quoted first, ownership, domain).
+
+Each package also has a **scope line** (pages · rounds of changes · delivery time) and an optional **highlighted extra** (e.g. “3 months of Care plan free”).
+
+In **Payments → New payment request**, *Quick fill from your prices* fills in a deposit, balance, full price, instalment or month of a plan, already discounted. If you saved Pricing before these existed, your old (blank) prices stay: type the new ones, or press **Reset** on the Pricing page to load the suggested launch prices.
+
 ## Where leads come from
 
 Every quote request records how the person first found the site (Google, Instagram, WhatsApp, lordbismark.me, Direct…), the first page they saw and, if present, the `utm_` campaign. You see it on each lead, in the CSV export and in **Overview → Where leads come from**. Tip: share links like `https://markmix-digital.vercel.app/?utm_source=instagram&utm_campaign=december` so campaigns show by name.

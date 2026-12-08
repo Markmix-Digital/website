@@ -71,9 +71,11 @@ export const servicesSchema: Field[] = [
 
 const pkg: Field[] = [
   { k: 'name', label: 'Package name', type: 'text' },
-  { k: 'price', label: 'Price (number only; blank = “Custom quote”)', type: 'text', placeholder: '2,500' },
+  { k: 'price', label: 'Price (number only; blank = “Custom quote”)', type: 'text', placeholder: '3000', help: 'The full price. The founding-client discount and deposit are worked out from it automatically.' },
   { k: 'period', label: 'After the price (e.g. /month)', type: 'text' },
   { k: 'summary', label: 'One-line summary', type: 'text' },
+  { k: 'details', label: 'Scope line under the price', type: 'text', placeholder: '1 page · 2 rounds of changes · about 1 week', help: 'Keep the scope clear: pages, rounds of changes, delivery time.' },
+  { k: 'bonus', label: 'Highlighted extra (optional)', type: 'text', placeholder: '3 months of Care plan free', help: 'Good for bundling the Care plan with a website.' },
   { k: 'features', label: 'What’s included', type: 'strings' },
   { k: 'featured', label: 'Highlight as “Most popular”', type: 'bool' },
 ];
@@ -87,6 +89,33 @@ export const pricingSchema: Field[] = [
   { k: 'monthlyLabel', label: 'Tab name for monthly plans', type: 'text' },
   { k: 'monthly', label: 'Monthly plans (leave empty to hide the tabs)', type: 'list', itemLabel: 'plan', titleKey: 'name', fields: pkg },
   { k: 'note', label: 'Small note under the prices', type: 'textarea', rows: 2 },
+  { k: 'offers', label: 'Offers, deposit & payment terms', type: 'group', open: true, help: 'Change these any time; the prices, deposit amounts and Payments quick-fill update by themselves.', fields: [
+    { k: 'launch', label: 'Launch prices banner', type: 'group', fields: [
+      { k: 'show', label: 'Show the launch prices banner', type: 'bool' },
+      { k: 'label', label: 'Badge', type: 'text', placeholder: 'Launch prices' },
+      { k: 'text', label: 'Text', type: 'textarea', rows: 2, help: 'Tells visitors these are early prices, so raising them later feels natural.' },
+    ] },
+    { k: 'discount', label: 'Founding-client discount', type: 'group', fields: [
+      { k: 'show', label: 'Offer the discount', type: 'bool' },
+      { k: 'percent', label: 'Discount (%)', type: 'text', placeholder: '20' },
+      { k: 'appliesTo', label: 'Applies to', type: 'select', options: [['one-time', 'One-time projects'], ['monthly', 'Monthly plans'], ['all', 'Everything']] },
+      { k: 'spotsLeft', label: 'Spots left (blank = don’t show)', type: 'text', placeholder: '5', help: 'Lower it each time a founding client signs; switch the discount off at 0.' },
+      { k: 'label', label: 'Badge', type: 'text', placeholder: 'Founding client offer' },
+      { k: 'text', label: 'Text ({percent} = the discount)', type: 'textarea', rows: 2, help: 'Say what you get in return, e.g. a testimonial and permission to show the project.' },
+    ] },
+    { k: 'deposit', label: 'Deposit', type: 'group', fields: [
+      { k: 'show', label: 'Ask for a deposit on one-time projects', type: 'bool' },
+      { k: 'percent', label: 'Deposit (%)', type: 'text', placeholder: '50' },
+      { k: 'text', label: 'Text ({percent} = the deposit)', type: 'text' },
+    ] },
+    { k: 'instalments', label: 'Instalments', type: 'group', fields: [
+      { k: 'show', label: 'Offer instalments', type: 'bool' },
+      { k: 'count', label: 'Up to how many payments', type: 'text', placeholder: '3' },
+      { k: 'text', label: 'Text ({count} = number of payments)', type: 'text' },
+    ] },
+    { k: 'termsTitle', label: 'Heading for the project terms', type: 'text', placeholder: 'Every project includes' },
+    { k: 'terms', label: 'Project terms (scope, changes, extras, ownership)', type: 'strings' },
+  ] },
 ];
 
 export const processSchema: Field[] = [

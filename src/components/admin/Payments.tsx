@@ -3,6 +3,9 @@ import { db, fmtDate, friendlyError } from './db';
 import { api } from './runtime';
 import { siteUrl } from './hosts';
 import type { Nav } from './AdminApp';
+import { defaults, type PricingSettings } from '../../content/defaults';
+import { merge } from '../../lib/content-merge';
+import { paymentPresets } from '../../lib/pricing';
 
 interface Payment {
   id: string; token: string; reference: string; lead_id: string | null; name: string; email: string; description: string;
@@ -18,6 +21,7 @@ export function Payments({ nav, focusId }: { nav: Nav; focusId?: string }) {
   const fromLead = focusId?.startsWith('new:') ? focusId.slice(4) : '';
   const [form, setForm] = useState({ name: '', email: '', description: '', amount: '', lead_id: fromLead });
   const [busy, setBusy] = useState(false);
+  const [presets, setPresets] = useState<ReturnType<typeof paymentPresets>>([]);
 
   const load = () => db()!.from('mm_payments').select('*').order('created_at', { ascending: false }).limit(300).then(({ data, error }) => {
     if (error) setMsg({ kind: 'error', text: friendlyError(error.message) });
@@ -25,6 +29,10 @@ export function Payments({ nav, focusId }: { nav: Nav; focusId?: string }) {
   });
   useEffect(() => {
     load();
+    // Quick-fill from the prices, discount and deposit set in Website → Pricing.
+    db()!.from('mm_settings').select('value').eq('key', 'pricing').maybeSingle().then(({ data }) => {
+      setPresets(paymentPresets(merge(defaults.pricing, data?.value ?? {}) as PricingSettings));
+    });
     if (fromLead) db()!.from('mm_leads').select('name,email,project_type').eq('id', fromLead).maybeSingle().then(({ data }) => {
       if (data) setForm((f) => ({ ...f, name: data.name, email: data.email, description: data.project_type ? `${data.project_type}: deposit` : '' }));
     });
@@ -76,6 +84,18 @@ export function Payments({ nav, focusId }: { nav: Nav; focusId?: string }) {
           <label class="adm-field"><span>Client name</span><input class="adm-input" value={form.name} onInput={(e) => setForm({ ...form, name: e.currentTarget.value })} /></label>
           <label class="adm-field"><span>Client email (for the receipt)</span><input class="adm-input" type="email" required value={form.email} onInput={(e) => setForm({ ...form, email: e.currentTarget.value })} /></label>
         </div>
+        {presets.length > 0 && (
+          <label class="adm-field"><span>Quick fill from your prices (optional)</span>
+            <select class="adm-input" value="" onChange={(e) => {
+              const p = presets[Number(e.currentTarget.value)];
+              if (p) setForm({ ...form, description: p.description, amount: String(p.amount) });
+            }}>
+              <option value="">Choose a package, deposit or instalment…</option>
+              {presets.map((p, i) => <option value={i} key={i}>{p.label}</option>)}
+            </select>
+            <small class="adm-muted">Uses the prices, founding-client discount and deposit from Website → Pricing. You can still change the amount.</small>
+          </label>
+        )}
         <div class="adm-grid2">
           <label class="adm-field"><span>What it’s for</span><input class="adm-input" required placeholder="Website: 50% deposit" value={form.description} onInput={(e) => setForm({ ...form, description: e.currentTarget.value })} /></label>
           <label class="adm-field"><span>Amount (GH₵)</span><input class="adm-input" inputMode="decimal" required placeholder="1500" value={form.amount} onInput={(e) => setForm({ ...form, amount: e.currentTarget.value })} /></label>
