@@ -4,7 +4,22 @@
 export interface Link { label: string; href: string }
 export interface Stat { value: string; label: string }
 export interface Service { slug: string; icon: string; title: string; tagline: string; text: string; bullets: string[]; from: string }
-export interface Package { name: string; price: string; period: string; summary: string; features: string[]; featured: boolean }
+export interface Package {
+  name: string; price: string; period: string; summary: string; features: string[]; featured: boolean;
+  /** Small scope line under the price, e.g. "1 page · 2 rounds of changes · about 1 week". */
+  details?: string;
+  /** Highlighted extra, e.g. "3 months of Care plan free". */
+  bonus?: string;
+}
+/** Launch prices, founding-client discount, deposit and instalments (Dashboard → Pricing). */
+export interface PricingOffers {
+  launch: { show: boolean; label: string; text: string };
+  discount: { show: boolean; percent: string; label: string; text: string; appliesTo: 'one-time' | 'monthly' | 'all'; spotsLeft: string };
+  deposit: { show: boolean; percent: string; text: string };
+  instalments: { show: boolean; count: string; text: string };
+  termsTitle: string;
+  terms: string[];
+}
 export interface Step { title: string; text: string; duration: string }
 
 /**
@@ -146,6 +161,7 @@ export interface PricingSettings {
   oneTime: Package[];
   monthly: Package[];
   note: string;
+  offers: PricingOffers;
 }
 export interface ProcessSettings { title: string; intro: string; steps: Step[]; promise: string }
 export interface AboutSettings {
@@ -331,21 +347,30 @@ export const defaults: SiteContent = {
   pricing: {
     page: page('Pricing', ['packages', 'faq', 'cta']),
     title: 'Simple, honest pricing',
-    intro: 'Clear starting prices. Every project gets a written quote before work begins, with no hidden fees.',
+    intro: 'Clear starting prices, and a written quote before any work begins. No hidden fees.',
     currency: 'GH₵',
     oneTimeLabel: 'One-time projects',
     monthlyLabel: 'Monthly plans',
     oneTime: [
-      { name: 'Starter site', price: '', period: '', summary: 'A one-page site to get you online fast.', features: ['1 page, mobile-friendly', 'Contact form & WhatsApp button', 'Google-ready', 'Delivered in about a week'], featured: false },
-      { name: 'Business site', price: '', period: '', summary: 'A full website with your own edit dashboard.', features: ['Up to 6 pages', 'Edit everything yourself', 'Blog or portfolio', 'SEO & analytics setup'], featured: true },
-      { name: 'Web app', price: '', period: '', summary: 'Custom software for your business.', features: ['Logins & user roles', 'Database & admin panel', 'Payments & integrations', 'Training & handover'], featured: false },
+      { name: 'Starter site', price: '1200', period: '', summary: 'A one-page site to get you online fast.', details: '1 page · 2 rounds of changes · about 1 week', bonus: '', features: ['Mobile-friendly design', 'Contact form & WhatsApp button', 'Ready for Google', 'Help setting up your domain'], featured: false },
+      { name: 'Business site', price: '3000', period: '', summary: 'A full website you can edit yourself.', details: 'Up to 6 pages · 2 rounds of changes · 2–4 weeks', bonus: '3 months of Care plan free', features: ['Your own edit dashboard', 'Blog, gallery or portfolio', 'SEO & analytics setup', 'Training on how to update it'], featured: true },
+      { name: 'Web app', price: '8000', period: '', summary: 'Custom software for your business.', details: 'Fixed written quote · paid in milestones', bonus: '', features: ['Logins & user roles', 'Database & admin panel', 'Paystack & mobile money payments', 'Training & handover'], featured: false },
     ],
     monthly: [
-      { name: 'Care plan', price: '', period: '/month', summary: 'Keep your site fast, safe and up to date.', features: ['Hosting & backups', 'Security updates', 'Small edits each month', 'Priority support'], featured: true },
-      { name: 'App support', price: '', period: '/month', summary: 'Ongoing help and improvements for your web app.', features: ['Monitoring & backups', 'Bug fixes', 'Small new features', 'Same-day support'], featured: false },
+      { name: 'Care plan', price: '150', period: '/month', summary: 'Keep your site fast, safe and up to date.', details: 'For websites we built', bonus: '', features: ['Hosting & daily backups', 'Security updates', 'Small edits every month', 'Uptime checks'], featured: true },
+      { name: 'App support', price: '500', period: '/month', summary: 'Ongoing help and improvements for your web app.', details: 'For web apps we built', bonus: '', features: ['Monitoring & backups', 'Bug fixes', 'Small new features', 'Same-day replies'], featured: false },
     ],
-    note: 'Prices are starting points. Your quote depends on what you need, and you will always see it in writing first.',
+    note: 'Prices are starting points. Your quote depends on what you need, and you always see it in writing first.',
+    offers: {
+      launch: { show: true, label: 'Launch prices', text: 'Launch prices for our first clients. They will go up as we grow, so now is the best time to start.' },
+      discount: { show: true, percent: '20', label: 'Founding client offer', text: '{percent}% off for our first clients, in return for a short testimonial and permission to show your project.', appliesTo: 'one-time', spotsLeft: '5' },
+      deposit: { show: true, percent: '50', text: '{percent}% deposit to start, the rest when your site goes live.' },
+      instalments: { show: true, count: '3', text: 'Prefer to spread it out? Pay in up to {count} monthly instalments at no extra cost.' },
+      termsTitle: 'Every project includes',
+      terms: ['A written quote and timeline before we start', '2 rounds of changes on each design', 'Anything extra is quoted in writing first', 'You own your website and everything on it', 'Domain name billed separately (about GH₵ 150–300 a year)'],
+    },
   },
+
 
   process: {
     title: 'How we work',
