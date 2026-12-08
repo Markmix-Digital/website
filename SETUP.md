@@ -69,6 +69,12 @@ In the dashboard:
 - **Work → each project → Results:** up to 6 numbers (“+40% / online orders in 3 months”). They show on the project page and its card.
 - **Testimonials:** quotes from clients. Only quotes with **Client said yes to showing this** ticked appear on the site; link a quote to a project to show it on that project's page too.
 
+## Getting ready for clients
+
+**Dashboard → Overview → Get ready for clients** lists what's still missing (contact email, WhatsApp, social profiles, About, 3 projects, a testimonial, prices, Paystack, scheduled emails, Google). Each item has a **Fix** button that opens the right place; it disappears when everything is done (or press **Hide**).
+
+**Work → Add ready-written projects** adds MXPass, lordbismark.me and Oscar Wizzy Foundation as hidden drafts with text, tags, results and screenshots (`public/work/`). Open each, check it, add screenshots where missing, then tick **Show on the website**.
+
 ## Pricing, offers and deposits
 
 **Website → Pricing** holds your packages and, under **Offers, deposit & payment terms**:

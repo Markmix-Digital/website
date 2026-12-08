@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { db, fmtDate } from './db';
 import { siteUrl } from './hosts';
+import { api } from './runtime';
 import type { Nav, Role } from './AdminApp';
 import { RecentChanges } from './ChangeLog';
 
@@ -38,6 +39,7 @@ export function Overview({ nav, role }: { nav: Nav; role: Role | null }) {
   return (
     <>
       {error && <p class="adm-msg error">{error}</p>}
+      {role === 'super' && <LaunchChecklist nav={nav} />}
       <div class="adm-tiles">
         {tile(stats?.new, 'New requests', () => nav.go('leads'))}
         {tile(stats?.open, 'Open (not closed yet)', () => nav.go('leads'))}
@@ -115,6 +117,64 @@ function LeadSources() {
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+
+/** "Get ready for clients": what's still missing before Markmix looks finished. Each item opens the place to fix it. */
+function LaunchChecklist({ nav }: { nav: Nav }) {
+  type Item = { done: boolean; label: string; hint: string; go: () => void; optional?: boolean };
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem('mm-launch-hidden') === '1'; } catch { return false; } });
+  useEffect(() => {
+    if (hidden) return;
+    const s = db()!;
+    Promise.all([
+      s.from('mm_settings').select('key,value').in('key', ['site', 'about', 'testimonials', 'pricing']),
+      s.from('mm_projects').select('id', { count: 'exact', head: true }).eq('published', true),
+      fetch(api('/api/health')).then((r) => r.json()).catch(() => ({})),
+    ]).then(([settings, projects, health]: any[]) => {
+      const v: Record<string, any> = Object.fromEntries((settings.data ?? []).map((r: any) => [r.key, r.value ?? {}]));
+      const site = v.site ?? {}, about = v.about ?? {}, f = health?.features ?? {};
+      const socials = (site.socials ?? []).filter((x: any) => x?.href);
+      const quotes = (v.testimonials?.items ?? []).filter((t: any) => t?.permission && t?.quote);
+      setItems([
+        { done: !!site.email, label: 'Contact email', hint: 'Where clients can reach you (Site & footer).', go: () => nav.go('site') },
+        { done: !!site.whatsapp, label: 'WhatsApp number', hint: 'Turns on the WhatsApp button on every page.', go: () => nav.go('site') },
+        { done: socials.length >= 2 && !!v.site?.socials, label: 'Social profiles', hint: 'Instagram, LinkedIn… (handle: markmixhq). Shown in the footer.', go: () => nav.go('site') },
+        { done: !!about.story && !!about.founderBio, label: 'About: your story and bio', hint: 'In your own words, with your photo.', go: () => nav.go('about') },
+        { done: (projects.count ?? 0) >= 3, label: `3 projects on the site (${projects.count ?? 0} now)`, hint: 'Work → “Add ready-written projects”, check them, then show them.', go: () => nav.go('work') },
+        { done: quotes.length >= 1, label: 'At least one testimonial', hint: 'Ask your first (founding) client; tick “client said yes”.', go: () => nav.go('testimonials') },
+        { done: !!v.pricing, label: 'Prices checked', hint: 'Review packages, discount and deposit, then save.', go: () => nav.go('pricing') },
+        { done: !!f.payments_paystack, label: 'Paystack payments', hint: 'Add PAYSTACK_SECRET_KEY in Vercel (SETUP.md).', go: () => nav.go('payments') },
+        { done: !!f.scheduled_emails, label: 'Daily and weekly emails', hint: 'Add CRON_SECRET in Vercel and GitHub (SETUP.md).', go: () => nav.go('mail') },
+        { done: !!site.googleVerification, label: 'Google Search Console', hint: 'Paste the verification code in Site & footer.', go: () => nav.go('site') },
+        { done: !!site.googleBusinessUrl, label: 'Google Business Profile', hint: 'Optional: an online business with no address.', go: () => nav.go('site'), optional: true },
+      ]);
+    });
+  }, [hidden]);
+  if (hidden || !items) return null;
+  const needed = items.filter((i) => !i.optional);
+  const doneCount = needed.filter((i) => i.done).length;
+  if (doneCount === needed.length) return null;
+  const hide = () => { try { localStorage.setItem('mm-launch-hidden', '1'); } catch { /* ignore */ } setHidden(true); };
+  return (
+    <section class="adm-card adm-launch">
+      <div class="adm-card-head">
+        <h2>Get ready for clients <span class="adm-muted adm-small">{doneCount} of {needed.length} done</span></h2>
+        <button class="adm-btn sm" onClick={hide}>Hide</button>
+      </div>
+      <div class="adm-bar" aria-hidden="true"><span style={`width:${Math.round((doneCount / needed.length) * 100)}%`} /></div>
+      <ul class="adm-checklist">
+        {items.map((i) => (
+          <li key={i.label} class={i.done ? 'done' : ''}>
+            <span class="adm-check-mark" aria-hidden="true">{i.done ? '✓' : ''}</span>
+            <span class="adm-grow"><strong>{i.label}</strong>{i.optional && <span class="adm-muted"> (optional)</span>}{!i.done && <span class="adm-muted adm-small"> · {i.hint}</span>}</span>
+            {!i.done && <button class="adm-btn sm" onClick={i.go}>Fix</button>}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

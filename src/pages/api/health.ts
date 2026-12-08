@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { publicClient, serviceClient } from '../../lib/supabase';
-import { json } from '../../lib/api';
+import { corsJson, preflight } from '../../lib/api';
 
 export const prerender = false;
 
@@ -8,7 +8,8 @@ export const prerender = false;
  * Setup check: open /api/health to see whether the backend is wired up.
  * Shows only yes/no and error messages, never key values or private data.
  */
-export const GET: APIRoute = async () => {
+export const OPTIONS: APIRoute = ({ request }) => preflight(request);
+export const GET: APIRoute = async ({ request }) => {
   const env = {
     PUBLIC_SUPABASE_URL: Boolean(import.meta.env.PUBLIC_SUPABASE_URL),
     PUBLIC_SUPABASE_ANON_KEY: Boolean(import.meta.env.PUBLIC_SUPABASE_ANON_KEY),
@@ -34,7 +35,8 @@ export const GET: APIRoute = async () => {
     ? await check(() => svc.from('mm_leads').select('id', { count: 'exact', head: true }))
     : { ok: false, error: 'SUPABASE_SERVICE_ROLE_KEY missing in this deployment' };
 
-  return json({
+  // Readable from the dashboard on ctrl.lordbismark.me too (its setup checklist).
+  return corsJson(request, {
     env,
     projects_readable: projects,
     quote_form_can_save: { ok: leads.ok, error: 'error' in leads ? leads.error : undefined },

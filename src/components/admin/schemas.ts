@@ -270,7 +270,7 @@ export const siteSchema: Field[] = [
     { k: 'googleBusinessUrl', label: 'Google Business Profile link', type: 'url' },
     { k: 'priceRange', label: 'Price range for Google (e.g. GH₵1,000–20,000)', type: 'text' },
   ] },
-  { k: 'socials', label: 'Social media', type: 'list', itemLabel: 'profile', titleKey: 'label', fields: [
+  { k: 'socials', label: 'Social media', type: 'list', itemLabel: 'profile', titleKey: 'label', help: 'Use the same handle everywhere (markmixhq). Shown as links in the footer and given to Google. Add Instagram, LinkedIn, TikTok, X, Facebook or WhatsApp Channel.', fields: [
     { k: 'label', label: 'Name (e.g. Instagram)', type: 'text' }, { k: 'href', label: 'Link', type: 'url' },
   ] },
   { k: 'footer', label: 'Footer', type: 'group', flat: true, fields: [
