@@ -517,3 +517,7 @@ kbd { font-family: var(--font-mono); font-size: .7rem; padding: .08rem .35rem; b
 .adm-results { display: grid; gap: .5rem; }
 .adm-results-row { display: grid; grid-template-columns: 9rem 1fr auto; gap: .5rem; align-items: center; }
 @media (max-width: 560px) { .adm-results-row { grid-template-columns: 1fr; } .adm-bars li { grid-template-columns: 1fr auto; } .adm-bar { grid-column: 1 / -1; order: 3; } }
+
+/* Leads → Send deposit link */
+.adm-deposit { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .8rem; border: 1px dashed var(--adm-border, rgba(127,127,127,.35)); border-radius: 12px; margin-bottom: .8rem; }
+.adm-deposit p { flex-basis: 100%; margin: 0; }

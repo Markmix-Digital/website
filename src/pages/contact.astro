@@ -4,12 +4,20 @@ import Layout from '../layouts/Layout.astro';
 import { getContent } from '../lib/content';
 import { pageInfo, shownSections } from '../lib/page';
 import { defaults } from '../content/defaults';
+import { instantPackages } from '../lib/deposit';
+import { paymentsEnabled } from '../lib/paystack';
+import { fmt } from '../lib/pricing';
 export const prerender = false;
 const content = await getContent();
 const { contact, site } = content;
 const info = pageInfo(content, contact.page, contact.title, contact.intro);
 const show = new Set(shownSections(contact.page, defaults.contact.page));
 const wa = show.has('whatsapp') && site.whatsapp ? waUrl(site.whatsapp) : '';
+// "Pay the deposit now" for fixed-price packages (Website → Pricing); shown when one of them is picked.
+const offers = { ...defaults.pricing.offers, ...(content.pricing.offers ?? {}) };
+const instant = paymentsEnabled() ? instantPackages(content.pricing).map((x) => ({
+  name: x.name, label: offers.instant.label.replace('{amount}', `${content.pricing.currency} ${fmt(x.q!.amount)}`),
+})) : [];
 ---
 <Layout title={info.title} description={info.description} noindex={info.noindex} ogImageUrl={info.ogImageUrl} content={content} ogKicker={info.kicker || 'Contact'}>
   <section class="page-head wrap">
@@ -39,13 +47,19 @@ const wa = show.has('whatsapp') && site.whatsapp ? waUrl(site.whatsapp) : '';
           <label><span>Phone / WhatsApp <small>(optional)</small></span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" /></label>
         </div>
         <label>What do you need?
-          <select name="project_type">{contact.projectTypes.map((t) => <option>{t}</option>)}</select>
+          <select name="project_type">{[...contact.projectTypes, ...instant.map((p) => p.name).filter((n) => !contact.projectTypes.includes(n))].map((t) => <option>{t}</option>)}</select>
         </label>
         <div class="row">
           <label>Budget<select name="budget">{contact.budgets.map((b) => <option>{b}</option>)}</select></label>
           <label>Timeline<select name="timeline">{contact.timelines.map((t) => <option>{t}</option>)}</select></label>
         </div>
         <label>Tell us about your project<textarea name="message" rows="5" required minlength="10" placeholder="What are you trying to achieve? Any examples you like?"></textarea></label>
+        {instant.length > 0 && (
+          <div class="paynow" hidden data-instant={JSON.stringify(instant)}>
+            <label class="check"><input type="checkbox" name="pay_now" value="yes" checked /> <span data-paynow-label></span></label>
+            {offers.instant.note && <small>{offers.instant.note}</small>}
+          </div>
+        )}
         <label class="hp" aria-hidden="true">Website<input name="website_url" tabindex="-1" autocomplete="off" /></label>
         <div data-turnstile></div>
         <p class="status" role="status" aria-live="polite"></p>
@@ -59,6 +73,13 @@ const wa = show.has('whatsapp') && site.whatsapp ? waUrl(site.whatsapp) : '';
         <p>{contact.successText}</p>
         <a class="btn btn-ghost" href="/work">See our work while you wait</a>
       </div>
+      <div class="card done paying" hidden tabindex="-1">
+        <span class="tick" aria-hidden="true">✓</span>
+        <h2>Request received. One last step!</h2>
+        <p>We’ve emailed your secure payment link to <strong data-paying-email></strong>, so check your inbox (and spam folder). Taking you to the payment page now…</p>
+        <a class="btn btn-primary" data-paying-link href="#">Pay the deposit now</a>
+        <p class="fine">Prefer to pay later? Use the link in your email whenever you’re ready.</p>
+      </div>
     </div>
   </section>
 </Layout>
@@ -71,6 +92,17 @@ const wa = show.has('whatsapp') && site.whatsapp ? waUrl(site.whatsapp) : '';
     if (![...typeSelect.options].some((o) => o.value === preset)) typeSelect.prepend(new Option(preset, preset));
     typeSelect.value = preset;
   }
+  // Pay-now option: only for packages that allow it.
+  const payBox = form?.querySelector<HTMLElement>('.paynow');
+  const instant: { name: string; label: string }[] = payBox ? JSON.parse(payBox.dataset.instant || '[]') : [];
+  const syncPay = () => {
+    if (!payBox || !typeSelect) return;
+    const hit = instant.find((p) => p.name === typeSelect.value);
+    payBox.hidden = !hit;
+    if (hit) payBox.querySelector('[data-paynow-label]')!.textContent = hit.label;
+    payBox.querySelector<HTMLInputElement>('input')!.disabled = !hit;
+  };
+  typeSelect?.addEventListener('change', syncPay); syncPay();
   const status = form?.querySelector<HTMLElement>('.status');
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -88,8 +120,16 @@ const wa = show.has('whatsapp') && site.whatsapp ? waUrl(site.whatsapp) : '';
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
       form.hidden = true;
-      const done = document.querySelector<HTMLElement>('.done')!;
-      done.hidden = false; done.focus();
+      if (data.payUrl) {
+        const done = document.querySelector<HTMLElement>('.done.paying')!;
+        done.querySelector('[data-paying-email]')!.textContent = String(data0.get('email') || 'your email');
+        done.querySelector<HTMLAnchorElement>('[data-paying-link]')!.href = data.payUrl;
+        done.hidden = false; done.focus();
+        setTimeout(() => { location.href = data.payUrl; }, 4000);
+      } else {
+        const done = document.querySelector<HTMLElement>('.done:not(.paying)')!;
+        done.hidden = false; done.focus();
+      }
     } catch (err) {
       status!.textContent = (err as Error).message; status!.className = 'status error';
       (window as any).turnstile?.reset();
@@ -119,6 +159,11 @@ const wa = show.has('whatsapp') && site.whatsapp ? waUrl(site.whatsapp) : '';
   .status.error { color: #ef4444; font-size: .9rem; }
   .form .btn { justify-self: start; min-width: 12rem; }
   .fine { font-size: .8rem; color: var(--muted); }
+  .paynow { display: grid; gap: .35rem; padding: .9rem 1rem; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--accent-soft); }
+  .paynow[hidden] { display: none; }
+  .paynow .check { display: flex; align-items: flex-start; gap: .6rem; font-weight: 600; }
+  .paynow input[type=checkbox] { width: 1.15rem; height: 1.15rem; min-height: 0; margin-top: .15rem; accent-color: var(--accent); flex: none; }
+  .paynow small { padding-left: 1.75rem; }
   .fine a { color: inherit; }
   .done { justify-items: start; }
   .done h2 { font-size: 1.8rem; }
