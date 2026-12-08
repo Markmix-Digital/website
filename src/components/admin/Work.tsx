@@ -4,6 +4,11 @@ import { pickMedia } from './Media';
 import { publish } from './publish';
 import { siteUrl } from './hosts';
 import { useUnsaved, confirmLeave } from './unsaved';
+import { asset } from './runtime';
+import { STARTER_PROJECTS } from './starter-projects';
+
+/** Images saved as site paths (/work/…) are shown from the website, wherever the dashboard runs. */
+const img = (u: string) => (u.startsWith('/') ? asset(u) : u);
 
 export interface Project {
   id?: string; slug: string; title: string; category: string; client: string; year: string; summary: string; body: string;
@@ -43,6 +48,15 @@ export function Work({ editId }: { editId?: string }) {
     publish();
   }
 
+  const missing = rows ? STARTER_PROJECTS.filter((s) => !rows.some((p) => p.slug === s.slug)) : [];
+  async function addStarters() {
+    if (!rows || !missing.length) return;
+    const list = missing.map((s, k) => ({ ...s, sort_order: rows.length + k }));
+    const { error } = await db()!.from('mm_projects').insert(list);
+    setMsg(error ? { kind: 'error', text: friendlyError(error.message) } : { kind: 'ok', text: `Added ${list.length} ready-written project${list.length > 1 ? 's' : ''} as hidden drafts: ${list.map((p) => p.title).join(', ')}. Open each one, check it, then tick “Show on the website”.` });
+    load();
+  }
+
   if (editing) return <ProjectEditor project={editing} onClose={(m) => { setEditing(null); if (m) setMsg({ kind: 'ok', text: m }); load(); }} />;
 
   return (
@@ -50,7 +64,10 @@ export function Work({ editId }: { editId?: string }) {
       {msg && <p class={`adm-msg ${msg.kind}`}>{msg.text}</p>}
       <div class="adm-toolbar">
         <p class="adm-muted">Use the arrows to set the order. Featured projects show on the homepage.</p>
-        <button class="adm-btn primary" onClick={() => setEditing(blank(rows?.length ?? 0))}>Add a project</button>
+        <span class="adm-row-actions">
+          {missing.length > 0 && <button class="adm-btn" onClick={addStarters} title={missing.map((p) => p.title).join(', ')}>Add ready-written projects ({missing.length})</button>}
+          <button class="adm-btn primary" onClick={() => setEditing(blank(rows?.length ?? 0))}>Add a project</button>
+        </span>
       </div>
       {rows === null ? <p class="adm-muted">Loading…</p> : rows.length === 0 ? (
         <div class="adm-card adm-empty"><p class="adm-muted">No projects yet. Add your first one.</p></div>
@@ -58,7 +75,7 @@ export function Work({ editId }: { editId?: string }) {
         <div class="adm-list">
           {rows.map((p, i) => (
             <div class="adm-card adm-row" key={p.id}>
-              {p.cover_url ? <img class="adm-thumb" src={p.cover_url} alt="" loading="lazy" /> : <span class="adm-thumb adm-thumb-empty" aria-hidden="true">{p.title.slice(0, 1)}</span>}
+              {p.cover_url ? <img class="adm-thumb" src={img(p.cover_url)} alt="" loading="lazy" /> : <span class="adm-thumb adm-thumb-empty" aria-hidden="true">{p.title.slice(0, 1)}</span>}
               <div class="adm-grow">
                 <strong>{p.title}</strong>
                 <div class="adm-muted adm-small">{[p.category, p.client, p.year].filter(Boolean).join(' · ')}</div>
@@ -170,7 +187,7 @@ function ProjectEditor({ project, onClose }: { project: Project; onClose: (msg?:
         <div class="adm-field"><span>Gallery</span>
           <div class="adm-media">
             {p.gallery.map((g, i) => (
-              <figure key={g}><img src={g} alt="" loading="lazy" />
+              <figure key={g}><img src={img(g)} alt="" loading="lazy" />
                 <button class="adm-btn sm danger" onClick={() => set('gallery', p.gallery.filter((_, k) => k !== i))}>Remove</button>
               </figure>
             ))}
@@ -198,7 +215,7 @@ function ProjectEditor({ project, onClose }: { project: Project; onClose: (msg?:
 export function ImageField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <div class="adm-field adm-image-field"><span>{label}</span>
-      {value && <img src={value} alt="" style="max-width:20rem;border-radius:10px" />}
+      {value && <img src={img(value)} alt="" style="max-width:20rem;border-radius:10px" />}
       <div class="adm-actions">
         <button class="adm-btn sm" onClick={() => pickMedia(onChange)}>{value ? 'Change' : 'Choose image'}</button>
         {value && <button class="adm-btn sm" onClick={() => onChange('')}>Remove</button>}

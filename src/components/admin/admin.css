@@ -521,3 +521,13 @@ kbd { font-family: var(--font-mono); font-size: .7rem; padding: .08rem .35rem; b
 /* Leads → Send deposit link */
 .adm-deposit { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .8rem; border: 1px dashed var(--adm-border, rgba(127,127,127,.35)); border-radius: 12px; margin-bottom: .8rem; }
 .adm-deposit p { flex-basis: 100%; margin: 0; }
+
+/* Overview → Get ready for clients */
+.adm-launch .adm-bar { height: 6px; border-radius: 999px; background: rgba(127,127,127,.2); overflow: hidden; margin: .2rem 0 .8rem; }
+.adm-launch .adm-bar span { display: block; height: 100%; background: var(--accent, #3B82F6); border-radius: inherit; }
+.adm-checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.adm-checklist li { display: flex; align-items: center; gap: .7rem; padding: .45rem .2rem; border-bottom: 1px solid rgba(127,127,127,.15); }
+.adm-checklist li:last-child { border-bottom: 0; }
+.adm-checklist li.done strong { opacity: .6; text-decoration: line-through; }
+.adm-check-mark { width: 1.3rem; height: 1.3rem; flex: none; border-radius: 50%; border: 2px solid rgba(127,127,127,.45); display: grid; place-items: center; font-size: .75rem; font-weight: 800; }
+.adm-checklist li.done .adm-check-mark { background: var(--green, #22c55e); border-color: transparent; color: #fff; }
