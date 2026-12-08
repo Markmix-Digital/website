@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { renderEmail } from './email-html';
 import { getContent } from './content';
 
 export const json = (body: unknown, status = 200) =>
@@ -86,17 +87,23 @@ export async function mailConfig() {
     notifyOnLead: mail.notifyOnLead !== false,
     autoReply: mail.autoReply !== false,
     signature: mail.signature || name,
+    brand: name,
     configured: Boolean(import.meta.env.RESEND_API_KEY),
   };
 }
 
 /** Send an email (lead alerts, automatic replies, security notices). */
+/** The public site address, for links and images in emails and PDFs. */
+export const siteBase = () => ((import.meta.env.SITE_URL as string | undefined) || 'https://markmix-digital.vercel.app').replace(/\/$/, '');
+
 export async function sendTo(opts: { to: string | string[]; subject: string; text: string; replyTo?: string; headers?: Record<string, string> }) {
   const key = import.meta.env.RESEND_API_KEY as string | undefined;
   if (!key) return { ok: false, skipped: true, error: 'RESEND_API_KEY is not set in Vercel' };
   const cfg = await mailConfig();
+  // Every email also goes out as a branded HTML version of the same text (see lib/email-html.ts).
+  const html = renderEmail({ text: opts.text, subject: opts.subject, siteUrl: siteBase(), brand: cfg.brand });
   const { data, error } = await new Resend(key).emails.send({
-    from: cfg.from, to: Array.isArray(opts.to) ? opts.to : [opts.to], replyTo: opts.replyTo ?? cfg.replyTo, subject: opts.subject, text: opts.text, headers: opts.headers,
+    from: cfg.from, to: Array.isArray(opts.to) ? opts.to : [opts.to], replyTo: opts.replyTo ?? cfg.replyTo, subject: opts.subject, text: opts.text, html, headers: opts.headers,
   });
   if (error) console.error('[mail]', error);
   return { ok: !error, id: data?.id, error: error?.message };

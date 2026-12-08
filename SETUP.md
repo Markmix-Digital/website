@@ -69,6 +69,12 @@ In the dashboard:
 - **Work → each project → Results:** up to 6 numbers (“+40% / online orders in 3 months”). They show on the project page and its card.
 - **Testimonials:** quotes from clients. Only quotes with **Client said yes to showing this** ticked appear on the site; link a quote to a project to show it on that project's page too.
 
+## Emails and PDFs
+
+- **Every email** the site sends (quote replies, payment links, receipts, reminders, summaries) now goes out in a branded layout: mx logo, clean card, details tables and a blue **Pay securely** button. A plain-text copy is included for mail apps that prefer it. Your wording still comes from the dashboard (Contact page and Email settings).
+- **Proposal PDF:** Leads → open a lead → pick the package → **Proposal PDF**. A branded proposal with their request, the package, scope, price, founding-client discount, deposit, instalments, your terms and a pay button. On a phone it opens the share sheet (send straight to WhatsApp); on a computer it downloads. It reuses (or makes) the deposit payment link, so the client can pay from the PDF.
+- **Invoice / receipt PDF:** Payments → **Invoice PDF** (becomes **Receipt PDF** once paid). The same PDF is linked in the payment email, on the payment page and in the receipt email.
+
 ## Getting ready for clients
 
 **Dashboard → Overview → Get ready for clients** lists what's still missing (contact email, WhatsApp, social profiles, About, 3 projects, a testimonial, prices, Paystack, scheduled emails, Google). Each item has a **Fix** button that opens the right place; it disappears when everything is done (or press **Hide**).

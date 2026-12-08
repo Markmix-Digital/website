@@ -113,15 +113,34 @@ export async function listPages(): Promise<SitePage[]> {
   }
 }
 
+// ── Contrast helpers: keep buttons and accent text readable (WCAG AA 4.5:1) whatever colour is picked ──
+const rgbOf = (h: string) => { let x = h.replace('#', ''); if (x.length === 3) x = [...x].map((c) => c + c).join(''); return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16)); };
+const lum = (c: number[]) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const toHex = (c: number[]) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+/** Mix `c` toward `to` until it reaches 4.6:1 against `against`. */
+function readable(c: number[], to: number[], against: number[]) {
+  for (let t = 0; t <= 1.0001; t += 0.04) { const m = c.map((v, i) => v + (to[i] - v) * t); if (contrast(m, against) >= 4.6) return toHex(m); }
+  return toHex(to);
+}
+
 /** CSS variables for the colours set in the dashboard (invalid values are ignored). */
 export function themeCss(theme: SiteContent['theme']): string {
   const ok = (v: string) => (/^#[0-9a-f]{3,8}$/i.test((v || '').trim()) ? v.trim() : '');
-  const block = (sel: string, c: SiteContent['theme']['dark']) => {
+  const block = (sel: string, c: SiteContent['theme']['dark'], dark: boolean) => {
+    const extra: string[][] = [];
+    if (ok(c.accent) && ok(c.accent).length <= 7) {
+      // Accent text often sits on a lightly tinted card (surface + 14% accent), so check against that.
+      const surf = rgbOf(ok(c.surface) && ok(c.surface).length <= 7 ? ok(c.surface) : dark ? '#0e1322' : '#faf8f4');
+      const acc = rgbOf(ok(c.accent)), bg = surf.map((v, i) => v + (acc[i] - v) * 0.14);
+      extra.push(['--accent-fill', readable(acc, [0, 0, 0], [255, 255, 255])]);
+      extra.push(['--accent-text', readable(acc, dark ? [255, 255, 255] : [0, 0, 0], bg)]);
+    }
     const vars = [['--bg', c.bg], ['--surface', c.surface], ['--text', c.text], ['--muted', c.muted], ['--accent', c.accent]]
-      .filter(([, v]) => ok(v)).map(([k, v]) => `${k}:${ok(v)}`).join(';');
+      .filter(([, v]) => ok(v)).map(([k, v]) => `${k}:${ok(v)}`).concat(extra.map(([k, v]) => `${k}:${v}`)).join(';');
     return vars ? `${sel}{${vars}}` : '';
   };
-  return block(':root[data-theme="dark"]', theme.dark) + block(':root[data-theme="light"]', theme.light);
+  return block(':root[data-theme="dark"]', theme.dark, true) + block(':root[data-theme="light"]', theme.light, false);
 }
 
 /** Small helper for links that leave the site. */

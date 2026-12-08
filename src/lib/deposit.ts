@@ -52,6 +52,6 @@ export async function emailDeposit(p: Payment, q: DepositQuote, base: string, cu
   return sendTo({
     to: p.email,
     subject: `Your payment link: ${p.description}`,
-    text: `Hi ${p.name.split(' ')[0] || 'there'},\n\nThanks for choosing ${brand}! Here are the details:\n\n${lines.join('\n')}\n\nPay securely here (mobile money or card):\n${base}/pay?r=${p.token}\n\nAs soon as it's paid, we'll be in touch to get started.\n\n${mail.signature || brand}`,
+    text: `Hi ${p.name.split(' ')[0] || 'there'},\n\nThanks for choosing ${brand}! Here are the details:\n\n${lines.join('\n')}\n\nPay securely here (mobile money or card):\n${base}/pay?r=${p.token}\n\nInvoice (PDF): ${base}/api/docs/invoice?r=${p.token}\n\nAs soon as it's paid, we'll be in touch to get started.\n\n${mail.signature || brand}`,
   });
 }

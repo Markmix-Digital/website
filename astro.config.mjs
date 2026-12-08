@@ -15,7 +15,9 @@ export default defineConfig({
   // Keep source whitespace: compression was gluing words to inline links ("as<strong>").
   // Vercel serves everything gzip/brotli-compressed anyway.
   compressHTML: false,
-  build: { format: 'file' },
+  // Styles go inside each page instead of a separate file: one less round trip before the first paint
+  // (the CSS is small, about 7 KB compressed).
+  build: { format: 'file', inlineStylesheets: 'always' },
 
   // Content pages render on demand and are cached at Vercel's edge (ISR), so dashboard edits
   // go live within a minute while visitors still get instant cached pages.

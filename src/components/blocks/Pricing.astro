@@ -5,6 +5,8 @@ import { priceView, fmt, fill, type Group } from '../../lib/pricing';
 interface Props { pricing: PricingSettings; heading?: boolean }
 const { pricing, heading = true } = Astro.props;
 const uid = Math.random().toString(36).slice(2, 8);
+// Under the Pricing page title (no block heading) the plan names are h2; on the homepage, h3.
+const H = heading ? 'h3' : 'h2';
 const cur = pricing.currency || 'GH₵';
 // Saved settings from before offers existed get the default offers, switched off where unset.
 const o = { ...defaults.pricing.offers, ...(pricing.offers ?? {}) };
@@ -43,7 +45,7 @@ const terms = (o.terms ?? []).filter(Boolean);
         {g.list.map((p) => { const v = view(p, g.group); return (
           <article class:list={['plan', { featured: p.featured }]}>
             {p.featured && <span class="pop">Most popular</span>}
-            <h3>{p.name}{v.discounted && <span class="off">−{v.discountPercent}%</span>}</h3>
+            <H class="plan-name">{p.name}{v.discounted && <span class="off">−{v.discountPercent}%</span>}</H>
             <p class="price">
               {v.discounted && <del aria-label={`was ${cur} ${fmt(v.base!)}`}>{cur} {fmt(v.base!)}</del>}
               <strong>{v.pay ? `${cur} ${fmt(v.pay)}` : 'Custom quote'}</strong>{v.pay && p.period && <span>{p.period}</span>}{v.pay && !p.period && <span> starting</span>}
@@ -63,7 +65,7 @@ const terms = (o.terms ?? []).filter(Boolean);
     <div class="terms">
       {(o.deposit.show || o.instalments.show) && (
         <div class="pay-how">
-          <h3>How payment works</h3>
+          <H class="terms-title">How payment works</H>
           <ul>
             {o.deposit.show && <li>{depText}</li>}
             {o.instalments.show && <li>{instText}</li>}
@@ -73,7 +75,7 @@ const terms = (o.terms ?? []).filter(Boolean);
       )}
       {terms.length > 0 && (
         <div>
-          <h3>{o.termsTitle}</h3>
+          <H class="terms-title">{o.termsTitle}</H>
           <ul>{terms.map((t) => <li>{t}</li>)}</ul>
         </div>
       )}
@@ -99,12 +101,12 @@ const terms = (o.terms ?? []).filter(Boolean);
 <style>
   .switch { display: inline-flex; padding: .3rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); margin-bottom: 1.5rem; }
   .switch button { border: 0; background: none; padding: .55rem 1.1rem; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: .9rem; color: var(--muted); }
-  .switch button[aria-selected='true'] { background: var(--accent); color: var(--on-accent); }
+  .switch button[aria-selected='true'] { background: var(--accent-fill); color: var(--on-accent); }
   .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
   .plan { position: relative; display: flex; flex-direction: column; gap: .7rem; padding: 1.6rem; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
   .plan.featured { border-color: var(--accent); box-shadow: 0 30px 60px -40px var(--accent-glow); background: linear-gradient(180deg, var(--accent-soft), transparent 40%), var(--surface); }
-  .pop { position: absolute; top: -.75rem; left: 1.5rem; padding: .2rem .7rem; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: .72rem; font-weight: 700; }
-  h3 { font-size: 1.2rem; }
+  .pop { position: absolute; top: -.75rem; left: 1.5rem; padding: .2rem .7rem; border-radius: 999px; background: var(--accent-fill); color: var(--on-accent); font-size: .72rem; font-weight: 700; }
+  .plan-name { font-size: 1.2rem; }
   .price strong { font-family: var(--font-display); font-size: 2rem; color: var(--text-strong); letter-spacing: -0.03em; }
   .price span { color: var(--muted); margin-left: .3rem; font-size: .9rem; }
   .sum { color: var(--muted); font-size: .93rem; }
@@ -116,16 +118,16 @@ const terms = (o.terms ?? []).filter(Boolean);
   .offer { padding: .8rem 1rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); font-size: .93rem; color: var(--text); }
   .offer.disc { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--accent-soft); }
   .tag { display: inline-block; margin-right: .4rem; padding: .12rem .55rem; border-radius: 999px; background: var(--surface2); color: var(--text-strong); font-size: .72rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; vertical-align: 1px; }
-  .tag.hot { background: var(--accent); color: var(--on-accent); }
+  .tag.hot { background: var(--accent-fill); color: var(--on-accent); }
   .spots { color: var(--text-strong); }
-  h3 .off { margin-left: .5rem; padding: .1rem .45rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .75rem; font-weight: 700; vertical-align: 2px; }
+  .plan-name .off { margin-left: .5rem; padding: .1rem .45rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-size: .75rem; font-weight: 700; vertical-align: 2px; }
   .price del { display: block; color: var(--muted); font-size: .95rem; }
   .dep { margin-top: -.35rem; font-size: .85rem; color: var(--text); }
   .details { font-size: .83rem; color: var(--muted); }
-  .bonus { align-self: flex-start; padding: .25rem .65rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .82rem; font-weight: 600; }
+  .bonus { align-self: flex-start; padding: .25rem .65rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-size: .82rem; font-weight: 600; }
   .terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.5rem; }
   .terms > div { padding: 1.3rem 1.4rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
-  .terms h3 { font-size: 1rem; margin-bottom: .7rem; }
+  .terms .terms-title { font-size: 1rem; margin-bottom: .7rem; }
   .terms ul { margin: 0; }
   @media (max-width: 700px) { .terms { grid-template-columns: 1fr; } }
   @media (max-width: 900px) {

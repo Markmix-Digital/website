@@ -119,6 +119,7 @@ export function Payments({ nav, focusId }: { nav: Nav; focusId?: string }) {
                   <button class="adm-btn sm danger" onClick={() => confirm('Cancel this payment request? The link will stop working.') && setStatus(p, 'cancelled')}>Cancel</button>
                 </>}
                 <a class="adm-btn sm" href={link(p)} target="_blank" rel="noopener">Open</a>
+                {p.status !== 'cancelled' && <a class="adm-btn sm" href={api(`/api/docs/invoice?r=${p.token}`)} target="_blank" rel="noopener" title="A branded PDF you can send on WhatsApp">{p.status === 'paid' ? 'Receipt PDF' : 'Invoice PDF'}</a>}
                 {p.lead_id && <button class="adm-btn sm" onClick={() => nav.go('leads', { editId: p.lead_id! })}>Lead</button>}
               </div>
             </div>
