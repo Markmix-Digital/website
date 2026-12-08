@@ -2,13 +2,15 @@
 import type { Service } from '../../content/defaults';
 interface Props { items: Service[]; currency?: string; detailed?: boolean }
 const { items, currency = '', detailed = false } = Astro.props;
+// On the Services page the list sits right under the page title, so its titles are h2.
+const H = detailed ? 'h2' : 'h3';
 ---
 <div class:list={['services', { detailed, two: items.length % 3 !== 0 && items.length % 2 === 0 }]}>
   {items.map((s) => (
     <article class="service" id={s.slug} data-reveal>
       <span class="service-icon" aria-hidden="true">{s.icon || '◆'}</span>
       <p class="kicker">{s.tagline}</p>
-      <h3>{detailed ? s.title : <a href={`/services#${s.slug}`}>{s.title}</a>}</h3>
+      <H class="svc-title">{detailed ? s.title : <a href={`/services#${s.slug}`}>{s.title}</a>}</H>
       <p class="text">{s.text}</p>
       {s.bullets.length > 0 && <ul>{s.bullets.map((b) => <li>{b}</li>)}</ul>}
       {s.from && <p class="from">From <strong>{currency} {s.from}</strong></p>}
@@ -22,9 +24,9 @@ const { items, currency = '', detailed = false } = Astro.props;
   .service:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); transform: translateY(-3px); }
   .service-icon { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 1.2rem; margin-bottom: .4rem; }
   .kicker { font-size: .68rem; }
-  h3 { font-size: 1.3rem; }
-  h3 a { text-decoration: none; }
-  h3 a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .svc-title { font-size: 1.3rem; }
+  .svc-title a { text-decoration: none; }
+  .svc-title a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
   .text { color: var(--muted); font-size: .95rem; }
   ul { list-style: none; display: grid; gap: .35rem; margin-top: .3rem; font-size: .9rem; }
   li::before { content: '✓'; color: var(--accent); margin-right: .55rem; font-weight: 700; }

@@ -54,6 +54,7 @@ const errors: Record<string, string> = {
         ))}
         {p.status === 'paid' && <p class="ok" role="status">✓ Thank you! Your payment was received. A receipt is on its way to your email.</p>}
         {p.status === 'cancelled' && <p class="muted">This payment request was cancelled. Contact us if you think that’s a mistake.</p>}
+        {p.status !== 'cancelled' && <p class="small"><a href={`/api/docs/invoice?r=${p.token}`} target="_blank" rel="noopener">Download {p.status === 'paid' ? 'receipt' : 'invoice'} (PDF)</a></p>}
         <p class="help muted small">Questions? {contactWa ? <a href={contactWa} rel="noopener">WhatsApp us</a> : <a href="/contact">Contact us</a>}{content.site.email && <> or email <a href={`mailto:${content.site.email}`}>{content.site.email}</a></>}.</p>
       </div>
     )}

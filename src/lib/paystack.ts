@@ -2,7 +2,7 @@
 // Needs PAYSTACK_SECRET_KEY in Vercel (Paystack → Settings → API Keys & Webhooks). Test keys work too.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { serviceClient } from './supabase';
-import { sendTo, mailConfig, dashboardLink } from './api';
+import { siteBase, sendTo, mailConfig, dashboardLink } from './api';
 import { getContent } from './content';
 
 const API = 'https://api.paystack.co';
@@ -84,7 +84,7 @@ async function paidEmails(p: Payment) {
   const brand = `${site.name} ${site.nameAccent}`.trim();
   await Promise.allSettled([
     sendTo({ to: mail.notify, subject: `Payment received: ${money(p.amount_minor, p.currency)} from ${p.name || p.email}`, text: `${p.name || p.email} paid ${money(p.amount_minor, p.currency)} for "${p.description}" (${p.channel || 'Paystack'}).\nReference: ${p.reference}\n\nOpen in the dashboard: ${dashboardLink('/payments')}` }),
-    p.email && sendTo({ to: p.email, subject: `Payment received — thank you`, text: `Hi ${p.name.split(' ')[0] || 'there'},\n\nWe've received your payment of ${money(p.amount_minor, p.currency)} for "${p.description}".\nReference: ${p.reference}\n\nThank you!\n${mail.signature || brand}` }),
+    p.email && sendTo({ to: p.email, subject: `Payment received — thank you`, text: `Hi ${p.name.split(' ')[0] || 'there'},\n\nWe've received your payment, thank you!\n\nAmount: ${money(p.amount_minor, p.currency)}\nFor: ${p.description}\nReference: ${p.reference}\n\nYour receipt (PDF):\n${siteBase()}/api/docs/invoice?r=${p.token}\n\n${mail.signature || brand}` }),
   ]);
 }
 

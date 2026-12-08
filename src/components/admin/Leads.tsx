@@ -90,6 +90,24 @@ function LeadCard({ lead: l, open, toggle, update, remove, requestPayment, prici
   const [pkg, setPkg] = useState(match?.p.name ?? priced[0]?.p.name ?? '');
   const [dep, setDep] = useState<{ busy?: boolean; ok?: string; err?: string }>({});
   const chosen = priced.find((x) => x.p.name === pkg);
+  /** Branded proposal PDF for the chosen package: shared straight to WhatsApp etc. on phones, downloaded on computers. */
+  async function proposal() {
+    if (!chosen) return;
+    setDep({ busy: true });
+    const { data } = await db()!.auth.getSession();
+    const res = await fetch(api(`/api/docs/proposal?lead=${encodeURIComponent(l.id)}&package=${encodeURIComponent(chosen.p.name)}`), { headers: { Authorization: `Bearer ${data.session?.access_token ?? ''}` } });
+    if (!res.ok) { const out = await res.json().catch(() => ({})); setDep({ err: out.error || 'Couldn’t make the proposal.' }); return; }
+    const blob = await res.blob();
+    const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '')?.[1] || 'Markmix-Proposal.pdf';
+    const file = new File([blob], name, { type: 'application/pdf' });
+    const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+    if (matchMedia('(pointer: coarse)').matches && nav.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); setDep({ ok: 'Proposal shared.' }); return; } catch { /* closed: fall back to download */ }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    setDep({ ok: `Proposal downloaded (${name}). It includes the deposit payment link. Send it by WhatsApp or email.` });
+    reload();
+  }
   async function sendDeposit() {
     if (!chosen) return;
     const amt = chosen.v.deposit ?? chosen.v.pay!;
@@ -146,6 +164,7 @@ function LeadCard({ lead: l, open, toggle, update, remove, requestPayment, prici
               <button class="adm-btn sm primary" disabled={dep.busy || !chosen} onClick={sendDeposit}>
                 {dep.busy ? 'Sending…' : chosen ? `Send ${chosen.v.deposit ? 'deposit' : 'payment'} link (${pricing.currency} ${fmt(chosen.v.deposit ?? chosen.v.pay!)})` : 'Send deposit link'}
               </button>
+              <button class="adm-btn sm" disabled={dep.busy || !chosen} onClick={proposal} title="Branded PDF with the package, scope, price, deposit and payment link">Proposal PDF</button>
               {dep.ok && <p class="adm-ok adm-small" role="status">{dep.ok}</p>}
               {dep.err && <p class="adm-err adm-small" role="alert">{dep.err}</p>}
             </div>
