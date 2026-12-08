@@ -81,6 +81,11 @@ In the dashboard:
 
 Each package also has a **scope line** (pages · rounds of changes · delivery time) and an optional **highlighted extra** (e.g. “3 months of Care plan free”).
 
+**Two ways clients pay a deposit:**
+
+1. **Straight away (fixed-price packages).** Tick *Let clients pay the deposit right after the contact form* on a package (Starter site is on by default) and keep *Pay now after the contact form* switched on. When someone picks that package (e.g. from its **Get started** button), the form shows “Pay the GH₵ … deposit now”. After sending, they see “check your inbox”, get the payment link by email, and are taken to the payment page. The lead is marked *Proposal sent*. Needs `PAYSTACK_SECRET_KEY`.
+2. **After your quote (everything else).** Open the lead in **Leads**, check the package, press **Send deposit link**. The deposit (with any founding-client discount) is worked out from your prices, emailed to the client with the price breakdown, and noted on the lead. **Custom payment…** is there for any other amount.
+
 In **Payments → New payment request**, *Quick fill from your prices* fills in a deposit, balance, full price, instalment or month of a plan, already discounted. If you saved Pricing before these existed, your old (blank) prices stay: type the new ones, or press **Reset** on the Pricing page to load the suggested launch prices.
 
 ## Where leads come from

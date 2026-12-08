@@ -3,11 +3,13 @@ import { json, isEmail, clean, readBody, rateLimited, verifyTurnstile, sendTo, f
 import { serviceClient } from '../../lib/supabase';
 import { getContent } from '../../lib/content';
 import { channelOf } from '../../lib/channel';
+import { createDeposit, emailDeposit, instantPackages } from '../../lib/deposit';
+import { paymentsEnabled } from '../../lib/paystack';
 
 export const prerender = false;
 
 /** Quote requests from /contact: saved to the dashboard (Leads), emailed to you, auto-reply to the client. */
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, site, url }) => {
   if (rateLimited(request, 'quote', 5)) return json({ error: 'Too many requests. Please wait a few minutes and try again.' }, 429);
   const body = await readBody(request);
   if (clean(body.website_url)) return json({ ok: true }); // honeypot: bots fill hidden fields
@@ -38,22 +40,35 @@ export const POST: APIRoute = async ({ request }) => {
 
   const db = serviceClient();
   if (!db) return json({ error: 'The form isn’t connected yet. Please email or WhatsApp us instead.' }, 503);
-  const { error } = await db.from('mm_leads').insert(lead);
+  const { data: saved, error } = await db.from('mm_leads').insert(lead).select('id').single();
   if (error) { console.error('[quote]', error.message); return json({ error: 'Sorry, something went wrong. Please try again or contact us directly.' }, 500); }
 
-  const [{ contact }, mail] = await Promise.all([getContent(), mailConfig()]);
+  const [{ contact, pricing, site: s }, mail] = await Promise.all([getContent(), mailConfig()]);
+
+  // "Pay the deposit now" (fixed-price packages only; the amount comes from the pricing settings, never the browser)
+  let payUrl = '';
+  if (clean(body.pay_now) === 'yes' && paymentsEnabled() && instantPackages(pricing).some((p) => p.name === lead.project_type)) {
+    const made = await createDeposit(db, { pricing, packageName: lead.project_type, leadId: saved?.id ?? null, name: lead.name, email: lead.email });
+    if ('payment' in made && made.payment) {
+      const base = (site?.href ?? url.origin).replace(/\/$/, '');
+      payUrl = `/pay?r=${made.payment.token}`;
+      await emailDeposit(made.payment, made.quote, base, pricing.currency, `${s.name} ${s.nameAccent}`.trim()).catch((e) => console.error('[quote] deposit email', e));
+      await db.from('mm_leads').update({ status: 'proposal', notes: `Deposit link sent automatically: ${made.payment.reference}` }).eq('id', saved!.id);
+    } else console.error('[quote] deposit', 'error' in made ? made.error : '');
+  }
   const first = lead.name.split(' ')[0];
   const details = [
     ['Name', lead.name], ['Company', lead.company], ['Email', lead.email], ['Phone / WhatsApp', lead.phone],
     ['Project', lead.project_type], ['Budget', lead.budget], ['Timeline', lead.timeline], ['Came from', lead.channel],
+    ['Deposit', payUrl ? 'Chose to pay now: payment link sent (see Payments)' : ''],
   ].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
   await Promise.allSettled([
     mail.notifyOnLead && sendTo({ to: mail.notify, replyTo: lead.email, subject: `New quote request: ${lead.project_type || 'project'} from ${lead.name}`, text: `${details}\n\n${lead.message}\n\nOpen in the dashboard: ${dashboardLink('/leads')}` }),
-    mail.autoReply && contact.autoReplySubject && sendTo({
+    mail.autoReply && !payUrl && contact.autoReplySubject && sendTo({
       to: lead.email,
       subject: fill(contact.autoReplySubject, { name: first, project_type: lead.project_type || 'project' }),
       text: fill(contact.autoReplyBody, { name: first, project_type: (lead.project_type || 'project').toLowerCase() }),
     }),
   ]);
-  return json({ ok: true });
+  return json({ ok: true, payUrl });
 };

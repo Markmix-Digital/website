@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
 import { db, fmtDate, friendlyError } from './db';
 import type { Nav } from './AdminApp';
+import { api } from './runtime';
+import { defaults, type PricingSettings } from '../../content/defaults';
+import { merge } from '../../lib/content-merge';
+import { priceView, fmt } from '../../lib/pricing';
 
 export interface Lead {
   id: string; name: string; company: string; email: string; phone: string; project_type: string; budget: string;
@@ -20,7 +24,11 @@ export function Leads({ nav, focusId }: { nav: Nav; focusId?: string }) {
 
   const load = () => db()!.from('mm_leads').select('*').order('created_at', { ascending: false }).limit(500)
     .then(({ data, error }) => { if (error) setMsg(friendlyError(error.message)); setRows((data as Lead[]) ?? []); });
-  useEffect(() => { load(); }, []);
+  const [pricing, setPricing] = useState<PricingSettings>(defaults.pricing);
+  useEffect(() => {
+    load();
+    db()!.from('mm_settings').select('value').eq('key', 'pricing').maybeSingle().then(({ data }) => setPricing(merge(defaults.pricing, data?.value ?? {}) as PricingSettings));
+  }, []);
 
   async function update(id: string, patch: Partial<Lead>) {
     setRows((r) => r && r.map((l) => (l.id === id ? { ...l, ...patch } : l)));
@@ -66,15 +74,34 @@ export function Leads({ nav, focusId }: { nav: Nav; focusId?: string }) {
         <div class="adm-card adm-empty"><p class="adm-muted">{rows.length ? 'Nothing matches.' : 'No quote requests yet. When someone sends the form on /contact, it lands here and you get an email.'}</p></div>
       ) : (
         <div class="adm-list">
-          {shown.map((l) => <LeadCard key={l.id} lead={l} open={open === l.id} toggle={() => setOpen(open === l.id ? null : l.id)} update={(p) => update(l.id, p)} remove={() => remove(l)} requestPayment={() => nav.go('payments', { editId: `new:${l.id}` })} />)}
+          {shown.map((l) => <LeadCard key={l.id} lead={l} open={open === l.id} toggle={() => setOpen(open === l.id ? null : l.id)} update={(p) => update(l.id, p)} remove={() => remove(l)} requestPayment={() => nav.go('payments', { editId: `new:${l.id}` })} pricing={pricing} reload={load} />)}
         </div>
       )}
     </>
   );
 }
 
-function LeadCard({ lead: l, open, toggle, update, remove, requestPayment }: { lead: Lead; open: boolean; toggle: () => void; update: (p: Partial<Lead>) => void; remove: () => void; requestPayment: () => void }) {
+function LeadCard({ lead: l, open, toggle, update, remove, requestPayment, pricing, reload }: { lead: Lead; open: boolean; toggle: () => void; update: (p: Partial<Lead>) => void; remove: () => void; requestPayment: () => void; pricing: PricingSettings; reload: () => void }) {
   const [notes, setNotes] = useState(l.notes ?? '');
+  // "Send deposit link": packages with a price, the one the client picked first.
+  const offers = { ...defaults.pricing.offers, ...(pricing.offers ?? {}) };
+  const priced = (pricing.oneTime ?? []).map((p) => ({ p, v: priceView(p, 'one-time', { ...pricing, offers }) })).filter((x) => x.v.pay);
+  const match = priced.find((x) => x.p.name.toLowerCase() === (l.project_type || '').toLowerCase());
+  const [pkg, setPkg] = useState(match?.p.name ?? priced[0]?.p.name ?? '');
+  const [dep, setDep] = useState<{ busy?: boolean; ok?: string; err?: string }>({});
+  const chosen = priced.find((x) => x.p.name === pkg);
+  async function sendDeposit() {
+    if (!chosen) return;
+    const amt = chosen.v.deposit ?? chosen.v.pay!;
+    if (!confirm(`Email ${l.email} a payment link for ${pricing.currency} ${fmt(amt)} (${chosen.p.name}${chosen.v.deposit ? `, ${chosen.v.depositPercent}% deposit` : ''})?`)) return;
+    setDep({ busy: true });
+    const { data } = await db()!.auth.getSession();
+    const res = await fetch(api('/api/payments/deposit'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token ?? ''}` }, body: JSON.stringify({ lead_id: l.id, package: chosen.p.name }) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) { setDep({ err: out.error || 'Couldn’t send it.' }); return; }
+    setDep(out.emailed === false ? { err: out.error || 'The link was made but the email didn’t send. Copy it from Payments.' } : { ok: `Deposit link emailed to ${l.email}. You’ll get an email when it’s paid (see Payments).` });
+    reload();
+  }
   const wa = l.phone ? `https://wa.me/${l.phone.replace(/\D/g, '').replace(/^0/, '233')}` : '';
   const first = l.name.split(' ')[0];
   const mail = `mailto:${l.email}?subject=${encodeURIComponent(`Your ${l.project_type || 'project'} request — Markmix Digital`)}&body=${encodeURIComponent(`Hi ${first},\n\nThanks for reaching out about your ${(l.project_type || 'project').toLowerCase()}.\n\n`)}`;
@@ -106,9 +133,23 @@ function LeadCard({ lead: l, open, toggle, update, remove, requestPayment }: { l
                 {STATUSES.map(([k, v]) => <option value={k}>{v}</option>)}
               </select>
             </label>
-            <button class="adm-btn sm" onClick={requestPayment}>Request payment</button>
+            <button class="adm-btn sm" onClick={requestPayment} title="Make a payment request with any amount">Custom payment…</button>
             <button class="adm-btn sm danger" onClick={remove}>Delete</button>
           </div>
+          {priced.length > 0 && (
+            <div class="adm-deposit">
+              <label class="adm-inline">Package&nbsp;
+                <select class="adm-input" value={pkg} onChange={(e) => setPkg(e.currentTarget.value)}>
+                  {priced.map((x) => <option value={x.p.name}>{x.p.name}: {pricing.currency} {fmt(x.v.pay!)}{x.v.discountPercent ? ` (−${x.v.discountPercent}%)` : ''}</option>)}
+                </select>
+              </label>
+              <button class="adm-btn sm primary" disabled={dep.busy || !chosen} onClick={sendDeposit}>
+                {dep.busy ? 'Sending…' : chosen ? `Send ${chosen.v.deposit ? 'deposit' : 'payment'} link (${pricing.currency} ${fmt(chosen.v.deposit ?? chosen.v.pay!)})` : 'Send deposit link'}
+              </button>
+              {dep.ok && <p class="adm-ok adm-small" role="status">{dep.ok}</p>}
+              {dep.err && <p class="adm-err adm-small" role="alert">{dep.err}</p>}
+            </div>
+          )}
           <label class="adm-field"><span>Private notes</span>
             <textarea class="adm-input" rows={3} value={notes} placeholder="Call notes, quote amount, next step…" onInput={(e) => setNotes(e.currentTarget.value)} onBlur={() => notes !== (l.notes ?? '') && update({ notes })} />
             <small class="adm-muted">Saved when you click away. Only you can see these.</small>

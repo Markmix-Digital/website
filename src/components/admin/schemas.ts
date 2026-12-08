@@ -77,6 +77,7 @@ const pkg: Field[] = [
   { k: 'details', label: 'Scope line under the price', type: 'text', placeholder: '1 page · 2 rounds of changes · about 1 week', help: 'Keep the scope clear: pages, rounds of changes, delivery time.' },
   { k: 'bonus', label: 'Highlighted extra (optional)', type: 'text', placeholder: '3 months of Care plan free', help: 'Good for bundling the Care plan with a website.' },
   { k: 'features', label: 'What’s included', type: 'strings' },
+  { k: 'instantPay', label: 'Let clients pay the deposit right after the contact form', type: 'bool', help: 'Only for fixed-price packages (e.g. Starter site). Others get a quote first; send their link from Leads.' },
   { k: 'featured', label: 'Highlight as “Most popular”', type: 'bool' },
 ];
 export const pricingSchema: Field[] = [
@@ -112,6 +113,11 @@ export const pricingSchema: Field[] = [
       { k: 'show', label: 'Offer instalments', type: 'bool' },
       { k: 'count', label: 'Up to how many payments', type: 'text', placeholder: '3' },
       { k: 'text', label: 'Text ({count} = number of payments)', type: 'text' },
+    ] },
+    { k: 'instant', label: 'Pay now after the contact form', type: 'group', help: 'For packages with “Let clients pay the deposit right after the contact form” ticked. Needs Paystack set up.', fields: [
+      { k: 'show', label: 'Offer “pay now” on the contact form', type: 'bool' },
+      { k: 'label', label: 'Checkbox text ({amount} = the deposit)', type: 'text' },
+      { k: 'note', label: 'Small text under it', type: 'text' },
     ] },
     { k: 'termsTitle', label: 'Heading for the project terms', type: 'text', placeholder: 'Every project includes' },
     { k: 'terms', label: 'Project terms (scope, changes, extras, ownership)', type: 'strings' },

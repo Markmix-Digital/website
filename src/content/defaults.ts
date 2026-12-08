@@ -10,6 +10,8 @@ export interface Package {
   details?: string;
   /** Highlighted extra, e.g. "3 months of Care plan free". */
   bonus?: string;
+  /** Let clients pay the deposit straight after sending the contact form (fixed-price packages only). */
+  instantPay?: boolean;
 }
 /** Launch prices, founding-client discount, deposit and instalments (Dashboard → Pricing). */
 export interface PricingOffers {
@@ -17,6 +19,8 @@ export interface PricingOffers {
   discount: { show: boolean; percent: string; label: string; text: string; appliesTo: 'one-time' | 'monthly' | 'all'; spotsLeft: string };
   deposit: { show: boolean; percent: string; text: string };
   instalments: { show: boolean; count: string; text: string };
+  /** Pay-now option on the contact form for packages marked "instant pay". */
+  instant: { show: boolean; label: string; note: string };
   termsTitle: string;
   terms: string[];
 }
@@ -352,7 +356,7 @@ export const defaults: SiteContent = {
     oneTimeLabel: 'One-time projects',
     monthlyLabel: 'Monthly plans',
     oneTime: [
-      { name: 'Starter site', price: '1200', period: '', summary: 'A one-page site to get you online fast.', details: '1 page · 2 rounds of changes · about 1 week', bonus: '', features: ['Mobile-friendly design', 'Contact form & WhatsApp button', 'Ready for Google', 'Help setting up your domain'], featured: false },
+      { name: 'Starter site', price: '1200', period: '', summary: 'A one-page site to get you online fast.', details: '1 page · 2 rounds of changes · about 1 week', bonus: '', instantPay: true, features: ['Mobile-friendly design', 'Contact form & WhatsApp button', 'Ready for Google', 'Help setting up your domain'], featured: false },
       { name: 'Business site', price: '3000', period: '', summary: 'A full website you can edit yourself.', details: 'Up to 6 pages · 2 rounds of changes · 2–4 weeks', bonus: '3 months of Care plan free', features: ['Your own edit dashboard', 'Blog, gallery or portfolio', 'SEO & analytics setup', 'Training on how to update it'], featured: true },
       { name: 'Web app', price: '8000', period: '', summary: 'Custom software for your business.', details: 'Fixed written quote · paid in milestones', bonus: '', features: ['Logins & user roles', 'Database & admin panel', 'Paystack & mobile money payments', 'Training & handover'], featured: false },
     ],
@@ -366,6 +370,7 @@ export const defaults: SiteContent = {
       discount: { show: true, percent: '20', label: 'Founding client offer', text: '{percent}% off for our first clients, in return for a short testimonial and permission to show your project.', appliesTo: 'one-time', spotsLeft: '5' },
       deposit: { show: true, percent: '50', text: '{percent}% deposit to start, the rest when your site goes live.' },
       instalments: { show: true, count: '3', text: 'Prefer to spread it out? Pay in up to {count} monthly instalments at no extra cost.' },
+      instant: { show: true, label: 'Pay the {amount} deposit now so we can start sooner', note: 'You’ll go straight to a secure Paystack page (mobile money or card). We’ll also email you the link.' },
       termsTitle: 'Every project includes',
       terms: ['A written quote and timeline before we start', '2 rounds of changes on each design', 'Anything extra is quoted in writing first', 'You own your website and everything on it', 'Domain name billed separately (about GH₵ 150–300 a year)'],
     },
