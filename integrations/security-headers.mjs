@@ -1,0 +1,58 @@
+import { readFile, writeFile } from 'node:fs/promises';
+
+// Security headers for every page of the Markmix Digital site: the first rule in Vercel's routing table.
+// (This integration is listed last in astro.config.mjs so nothing is put in front of it.) Checked with https://securityheaders.com.
+//
+// Left out: /tools/mxpass (MXPass has its own, stricter headers in mxpass.mjs) and /embed/ (the dashboard
+// package that ctrl.lordbismark.me loads as a script from another site).
+
+export function contentSecurityPolicy() {
+  const turnstile = 'https://challenges.cloudflare.com'; // the "I'm human" check on forms
+  return [
+    "default-src 'self'",
+    // Astro puts small scripts inside pages (and dashboard pages can have their own), hence 'unsafe-inline'.
+    `script-src 'self' 'unsafe-inline' ${turnstile}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    "media-src 'self' blob: https:",
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.pwnedpasswords.com ${turnstile}`,
+    `frame-src 'self' ${turnstile}`,
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    // "Pay now" sends the client on to Paystack's secure checkout page.
+    "form-action 'self' https://checkout.paystack.com",
+    "frame-ancestors 'self'",
+    'upgrade-insecure-requests',
+  ].join('; ');
+}
+
+export const SECURITY_HEADERS = {
+  'Content-Security-Policy': contentSecurityPolicy(),
+  'X-Frame-Options': 'SAMEORIGIN',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), magnetometer=(), gyroscope=(), accelerometer=(), browsing-topics=()',
+  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+};
+
+/** First routing rule: every path except MXPass and the dashboard package. */
+export const securityRule = () => ({ src: '^/(?!tools/mxpass(?:/|$)|embed/).*$', headers: SECURITY_HEADERS, continue: true });
+
+export default function securityHeaders() {
+  return {
+    name: 'security-headers',
+    hooks: {
+      'astro:build:done': async ({ logger }) => {
+        const file = new URL('../.vercel/output/config.json', import.meta.url);
+        let config;
+        try { config = JSON.parse(await readFile(file, 'utf8')); } catch { return; }
+        config.routes = [securityRule(), ...(config.routes ?? [])];
+        await writeFile(file, JSON.stringify(config, null, '\t'));
+        logger.info('Security headers added to every page.');
+      },
+    },
+  };
+}

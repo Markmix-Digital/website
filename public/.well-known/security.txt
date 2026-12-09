@@ -1,0 +1,7 @@
+# Found a security problem on the Markmix Digital website or in MXPass? Thank you for telling us.
+# Please send the details privately and allow reasonable time for a fix before sharing them publicly.
+Contact: mailto:agyapongb01@gmail.com
+Contact: https://markmix-digital.vercel.app/contact
+Expires: 2027-12-31T23:59:00.000Z
+Preferred-Languages: en
+Canonical: https://markmix-digital.vercel.app/.well-known/security.txt
