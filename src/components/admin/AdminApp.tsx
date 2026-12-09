@@ -277,7 +277,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
           ]} />}
           {section === 'pricing' && <Settings key="pricing" settingsKey="pricing" schemaName="pricingSchema" viewHref="/pricing" intro="Packages and prices. Leave a price blank to show “Custom quote”." />}
           {section === 'process' && <Settings key="process" settingsKey="process" schemaName="processSchema" viewHref="/services" intro="The steps clients go through with you." />}
-          {section === 'about' && <Settings key="about" settingsKey="about" schemaName="aboutSchema" viewHref="/about" intro="Your story, the founder and your values." />}
+          {section === 'about' && <Settings key="about" settingsKey="about" schemaName="aboutSchema" viewHref="/about" intro="About the company: story, mission, who you work with, what you do, values, and a short founder card." />}
           {section === 'faq' && <Settings key="faq" settingsKey="faq" schemaName="faqSchema" viewHref="/pricing" intro="Questions and answers (homepage and pricing page)." />}
           {section === 'contact' && <Settings key="contact" settingsKey="contact" schemaName="contactSchema" viewHref="/contact" intro="The quote form: choices, thank-you message and the automatic reply email." />}
           {section === 'tools' && <Settings key="tools" settingsKey="tools" schemaName="toolsSchema" viewHref="/tools" intro="The free tools page: which tools show, in what order, and what they say." />}

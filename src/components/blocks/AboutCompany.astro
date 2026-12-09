@@ -1,0 +1,126 @@
+---
+// The About page body, about the company first: story + mission, quick facts, who we work with,
+// what we do (from the Services list), values, and a short founder card at the end.
+import type { AboutSettings, Service } from '../../content/defaults';
+interface Props { about: AboutSettings; services: Service[] }
+const { about, services } = Astro.props;
+const ext = (h: string) => (/^https?:/.test(h) ? 'noopener' : undefined);
+const facts = (about.facts ?? []).filter((f) => f?.value);
+const audiences = (about.audiences ?? []).filter((a) => a?.title);
+const values = (about.values ?? []).filter((v) => v?.title);
+const offer = services.filter((s) => s?.title).slice(0, 6);
+---
+<section class="section wrap story" aria-labelledby="ab-story">
+  <div class="story-grid">
+    <div data-reveal>
+      <p class="kicker">Our story</p>
+      <h2 id="ab-story">Who we are</h2>
+      {about.story && about.story.split(/\n{2,}/).map((p) => <p class="lead-text">{p}</p>)}
+    </div>
+    {(about.mission || about.vision) && (
+      <div class="mv" data-reveal>
+        {about.mission && <div class="mv-card"><p class="kicker">Our mission</p><p>{about.mission}</p></div>}
+        {about.vision && <div class="mv-card"><p class="kicker">Our vision</p><p>{about.vision}</p></div>}
+      </div>
+    )}
+  </div>
+  {facts.length > 0 && (
+    <dl class="facts" data-reveal>
+      {facts.map((f) => <div><dt>{f.value}</dt><dd>{f.label}</dd></div>)}
+    </dl>
+  )}
+</section>
+
+{audiences.length > 0 && (
+  <section class="section wrap" aria-labelledby="ab-who">
+    <p class="kicker">Clients</p>
+    <h2 id="ab-who">{about.audienceTitle || 'Who we work with'}</h2>
+    <ul class="cards four">
+      {audiences.map((a) => <li data-reveal><strong>{a.title}</strong>{a.text && <span>{a.text}</span>}</li>)}
+    </ul>
+  </section>
+)}
+
+{offer.length > 0 && (
+  <section class="section wrap" aria-labelledby="ab-what">
+    <div class="head-row">
+      <div>
+        <p class="kicker">Services</p>
+        <h2 id="ab-what">{about.offerTitle || 'What we do'}</h2>
+        {about.offerText && <p class="muted">{about.offerText}</p>}
+      </div>
+      <a class="btn btn-ghost btn-sm" href="/services">All services →</a>
+    </div>
+    <ul class="cards offer">
+      {offer.map((s) => (
+        <li data-reveal>
+          <a href={`/services#${s.slug}`}>
+            <span class="icon" aria-hidden="true">{s.icon || '◆'}</span>
+            <strong>{s.title}</strong>
+            {s.tagline && <span>{s.tagline}</span>}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+{values.length > 0 && (
+  <section class="section wrap" aria-labelledby="ab-values">
+    <p class="kicker">Values</p>
+    <h2 id="ab-values">{about.valuesTitle || 'What we stand for'}</h2>
+    <ul class="cards four values">
+      {values.map((v, i) => <li data-reveal><span class="num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><strong>{v.title}</strong>{v.text && <span>{v.text}</span>}</li>)}
+    </ul>
+  </section>
+)}
+
+{about.showFounder !== false && about.founderName && (
+  <section class="section wrap" aria-labelledby="ab-founder">
+    <div class="founder" data-reveal>
+      {about.founderPhoto && <img src={about.founderPhoto} alt={`${about.founderName}, ${about.founderRole}`} width="112" height="112" loading="lazy" decoding="async" />}
+      <div>
+        <p class="kicker">{about.founderTitle || 'Meet the founder'}</p>
+        <h2 id="ab-founder">{about.founderName}{about.founderRole && <span>, {about.founderRole}</span>}</h2>
+        {about.founderBio && <p class="muted">{about.founderBio}</p>}
+        {about.founderLink?.label && <a class="link-more" href={about.founderLink.href} rel={ext(about.founderLink.href)}>{about.founderLink.label} →</a>}
+      </div>
+    </div>
+  </section>
+)}
+
+<style>
+  .section { padding-top: 2.75rem; padding-bottom: 1rem; }
+  h2 { font-size: clamp(1.6rem, 4vw, 2.4rem); margin: .4rem 0 .9rem; }
+  .muted { color: var(--muted); }
+  .story-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2rem 3.5rem; align-items: start; }
+  .lead-text { font-size: 1.08rem; line-height: 1.7; }
+  .lead-text + .lead-text { margin-top: .8rem; }
+  .mv { display: grid; gap: .9rem; }
+  .mv-card { padding: 1.25rem 1.35rem; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); }
+  .mv-card p:last-child { margin-top: .35rem; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 1rem; margin-top: 2.25rem; padding-top: 1.75rem; border-top: 1px solid var(--border); }
+  .facts dt { font-size: clamp(1.3rem, 3.5vw, 1.75rem); font-weight: 700; color: var(--accent-text); }
+  .facts dd { color: var(--muted); font-size: .92rem; margin: .2rem 0 0; }
+  .cards { list-style: none; display: grid; gap: 1rem; padding: 0; margin: 0; }
+  .cards.four { grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
+  .cards > li { display: grid; gap: .35rem; align-content: start; padding: 1.25rem; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
+  .cards strong { font-size: 1.05rem; }
+  .cards > li > span:not(.num), .offer a > span:last-child { color: var(--muted); font-size: .92rem; }
+  .values .num { font-size: .75rem; letter-spacing: .1em; color: var(--accent-text); font-weight: 600; }
+  .head-row { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .head-row h2 { margin-bottom: .3rem; }
+  .offer { grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); }
+  .offer > li { padding: 0; }
+  .offer a { display: grid; gap: .35rem; padding: 1.25rem; text-decoration: none; color: inherit; border-radius: inherit; transition: background .2s; }
+  .offer a:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .offer a:hover strong { color: var(--accent-text); }
+  .icon { width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); margin-bottom: .3rem; }
+  .founder { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.5rem; align-items: center; padding: 1.5rem; border-radius: calc(var(--radius) + 4px); background: var(--surface); border: 1px solid var(--border); max-width: 48rem; }
+  .founder img { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
+  .founder h2 { font-size: 1.35rem; margin: .3rem 0 .45rem; }
+  .founder h2 span { font-weight: 500; color: var(--muted); font-size: 1rem; }
+  .link-more { display: inline-block; margin-top: .7rem; }
+  @media (max-width: 860px) { .story-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 520px) { .founder { grid-template-columns: minmax(0, 1fr); } .founder img { width: 88px; height: 88px; } }
+</style>

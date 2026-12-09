@@ -47,7 +47,7 @@ const page = (kicker: string, sections: string[] = [], hidden: string[] = []): P
 export const PAGE_SECTIONS = {
   services: { list: 'Services', process: 'How we work', faq: 'Questions', cta: 'Start-a-project banner' },
   pricing: { packages: 'Packages', faq: 'Questions', cta: 'Start-a-project banner' },
-  about: { about: 'Story, founder & values', process: 'How we work', cta: 'Start-a-project banner' },
+  about: { about: 'About the company (story, who we serve, what we do, values, founder)', process: 'How we work', cta: 'Start-a-project banner' },
   work_page: { projects: 'Projects', cta: 'Start-a-project banner' },
   case_study: { cover: 'Cover image', story: 'Case study text', gallery: 'Gallery', tags: 'Tags', more: 'More work', cta: 'Start-a-project banner' },
   tools: { tools: 'Tools', note: 'Message under the tools' },
@@ -179,6 +179,19 @@ export interface AboutSettings {
   founderBio: string;
   founderLink: Link;
   values: { title: string; text: string }[];
+  /** Why the company exists, and where it's heading (short). */
+  mission: string;
+  vision: string;
+  /** Quick facts under the story, e.g. "Worldwide · Clients in any country". */
+  facts: { value: string; label: string }[];
+  audienceTitle: string;
+  audiences: { title: string; text: string }[];
+  offerTitle: string;
+  offerText: string;
+  valuesTitle: string;
+  /** The founder appears as a short card at the end of the About page. */
+  showFounder: boolean;
+  founderTitle: string;
 }
 export interface FaqSettings { title: string; items: { q: string; a: string }[] }
 export interface ContactSettings {
@@ -406,6 +419,25 @@ export const defaults: SiteContent = {
       { title: 'Honesty', text: 'Clear prices, plain language and no surprises.' },
       { title: 'Care', text: 'We stay with you after launch.' },
     ],
+    mission: 'To give small businesses, creators and organisations everywhere a professional online presence that is simple, fast and affordable.',
+    vision: 'A world where any good idea, from any place, can look and work as well online as the biggest brands.',
+    facts: [
+      { value: '100% online', label: 'We work remotely with every client' },
+      { value: 'Worldwide', label: 'Clients welcome from any country' },
+      { value: 'Plain language', label: 'No jargon, clear prices, no surprises' },
+    ],
+    audienceTitle: 'Who we work with',
+    audiences: [
+      { title: 'Small businesses', text: 'Shops, salons, restaurants and services that need to be found and trusted online.' },
+      { title: 'Creators & freelancers', text: 'Photographers, artists and professionals who want a portfolio that shows their best work.' },
+      { title: 'Organisations & NGOs', text: 'Foundations, churches, schools and community groups sharing their mission and events.' },
+      { title: 'Startups & new ideas', text: 'Founders who need a first website, landing page or simple tool to get going.' },
+    ],
+    offerTitle: 'What we do',
+    offerText: 'Everything you need to show up well online, under one roof.',
+    valuesTitle: 'What we stand for',
+    showFounder: true,
+    founderTitle: 'Meet the founder',
   },
 
   faq: {
