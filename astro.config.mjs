@@ -4,6 +4,7 @@ import vercel from '@astrojs/vercel';
 import preact from '@astrojs/preact';
 import dashboardHost from './integrations/dashboard-host.mjs';
 import vercelRoutes from './integrations/vercel-routes.mjs';
+import securityHeaders from './integrations/security-headers.mjs';
 
 // The site's public address: SITE_URL if set, otherwise Vercel's production address.
 const site = process.env.SITE_URL
@@ -49,5 +50,6 @@ export default defineConfig({
     preact(), // only used by the dashboards
     vercelRoutes(), // /tools/mxpass → lordbismark.me; headers for the dashboard package used by ctrl.lordbismark.me
     dashboardHost(), // serves the dashboard on its own subdomain when DASHBOARD_HOST is set
+    securityHeaders(), // last: security headers go in front of every other route
   ],
 });
