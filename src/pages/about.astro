@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import About from '../components/blocks/About.astro';
+import AboutCompany from '../components/blocks/AboutCompany.astro';
 import Process from '../components/blocks/Process.astro';
 import CtaBand from '../components/blocks/CtaBand.astro';
 import { getContent } from '../lib/content';
@@ -19,9 +19,8 @@ const sections = shownSections(about.page, defaults.about.page);
     {about.intro && <p class="lead">{about.intro}</p>}
   </header>
   {sections.map((id) =>
-    id === 'about' ? <div class="tight"><About about={about} full /></div>
+    id === 'about' ? <AboutCompany about={about} services={content.services?.items ?? []} />
     : id === 'process' ? <Process process={content.process} />
     : id === 'cta' ? <CtaBand title={home.ctaTitle} text={home.ctaText} button={home.ctaButton} whatsapp={site.whatsapp} />
     : null)}
 </Layout>
-<style>.tight :global(.section) { padding-top: 2.5rem; }</style>

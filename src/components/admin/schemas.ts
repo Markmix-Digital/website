@@ -137,8 +137,26 @@ export const aboutSchema: Field[] = [
   pageGroup(PAGE_SECTIONS.about),
   { k: 'title', label: 'Page heading', type: 'text' },
   { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
-  { k: 'story', label: 'Your story', type: 'textarea', rows: 5 },
-  { k: 'founder', label: 'Founder', type: 'group', flat: true, open: true, fields: [
+  { k: 'story', label: 'Our story (about the company)', type: 'textarea', rows: 5, help: 'Write about Markmix Digital: why it exists and what it does. The founder has a separate card below.' },
+  { k: 'mission', label: 'Mission (one or two sentences)', type: 'textarea', rows: 2 },
+  { k: 'vision', label: 'Vision (one sentence)', type: 'textarea', rows: 2 },
+  { k: 'facts', label: 'Quick facts under the story', type: 'list', itemLabel: 'fact', titleKey: 'value', fields: [
+    { k: 'value', label: 'Big text', type: 'text', placeholder: 'Worldwide' }, { k: 'label', label: 'Small text', type: 'text', placeholder: 'Clients welcome from any country' },
+  ] },
+  { k: 'audience', label: 'Who you work with', type: 'group', fields: [
+    { k: 'audienceTitle', label: 'Heading', type: 'text' },
+    { k: 'audiences', label: 'Types of clients', type: 'list', itemLabel: 'client type', titleKey: 'title', fields: [
+      { k: 'title', label: 'Who', type: 'text' }, { k: 'text', label: 'One line', type: 'textarea', rows: 2 },
+    ] },
+  ], flat: true },
+  { k: 'offer', label: 'What you do (uses your Services list)', type: 'group', fields: [
+    { k: 'offerTitle', label: 'Heading', type: 'text' },
+    { k: 'offerText', label: 'Line under the heading', type: 'text' },
+  ], flat: true },
+  { k: 'valuesTitle', label: 'Values heading', type: 'text' },
+  { k: 'founder', label: 'Founder card (at the end of the About page)', type: 'group', flat: true, fields: [
+    { k: 'showFounder', label: 'Show the founder card on the About page', type: 'bool' },
+    { k: 'founderTitle', label: 'Card heading', type: 'text', placeholder: 'Meet the founder' },
     { k: 'founderName', label: 'Name', type: 'text' },
     { k: 'founderRole', label: 'Role', type: 'text' },
     { k: 'founderPhoto', label: 'Photo (square works best)', type: 'image' },
