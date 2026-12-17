@@ -61,7 +61,6 @@ export const servicesSchema: Field[] = [
   { k: 'items', label: 'Services', type: 'list', itemLabel: 'service', titleKey: 'title', fields: [
     { k: 'title', label: 'Name', type: 'text' },
     { k: 'tagline', label: 'Short line above the name', type: 'text' },
-    { k: 'icon', label: 'Icon (one symbol or emoji)', type: 'text', placeholder: '◆' },
     { k: 'text', label: 'Description', type: 'textarea', rows: 3 },
     { k: 'bullets', label: 'What’s included', type: 'strings' },
     { k: 'from', label: 'Starting price (number only, blank hides it)', type: 'text', placeholder: '1,500' },
@@ -247,7 +246,6 @@ export const toolsSchema: Field[] = [
     { k: 'name', label: 'Name', type: 'text' },
     { k: 'text', label: 'What it does (one or two sentences)', type: 'textarea', rows: 2 },
     { k: 'href', label: 'Link', type: 'url', placeholder: '/tools/… or https://…' },
-    { k: 'icon', label: 'Icon (one symbol or emoji)', type: 'text', placeholder: '◆' },
     { k: 'tag', label: 'Small label (e.g. Files)', type: 'text' },
   ] },
   { k: 'note', label: 'Message under the tools (blank hides it)', type: 'textarea', rows: 2 },

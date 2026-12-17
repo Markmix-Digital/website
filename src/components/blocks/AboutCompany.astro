@@ -55,7 +55,6 @@ const offer = services.filter((s) => s?.title).slice(0, 6);
       {offer.map((s) => (
         <li data-reveal>
           <a href={`/services#${s.slug}`}>
-            <span class="icon" aria-hidden="true">{s.icon || '◆'}</span>
             <strong>{s.title}</strong>
             {s.tagline && <span>{s.tagline}</span>}
           </a>
@@ -115,7 +114,6 @@ const offer = services.filter((s) => s?.title).slice(0, 6);
   .offer a { display: grid; gap: .35rem; padding: 1.25rem; text-decoration: none; color: inherit; border-radius: inherit; transition: background .2s; }
   .offer a:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
   .offer a:hover strong { color: var(--accent-text); }
-  .icon { width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); margin-bottom: .3rem; }
   .founder { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.5rem; align-items: center; padding: 1.5rem; border-radius: calc(var(--radius) + 4px); background: var(--surface); border: 1px solid var(--border); max-width: 48rem; }
   .founder img { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
   .founder h2 { font-size: 1.35rem; margin: .3rem 0 .45rem; }
