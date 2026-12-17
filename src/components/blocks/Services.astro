@@ -8,7 +8,6 @@ const H = detailed ? 'h2' : 'h3';
 <div class:list={['services', { detailed, two: items.length % 3 !== 0 && items.length % 2 === 0 }]}>
   {items.map((s) => (
     <article class="service" id={s.slug} data-reveal>
-      <span class="service-icon" aria-hidden="true">{s.icon || '◆'}</span>
       <p class="kicker">{s.tagline}</p>
       <H class="svc-title">{detailed ? s.title : <a href={`/services#${s.slug}`}>{s.title}</a>}</H>
       <p class="text">{s.text}</p>
@@ -22,7 +21,6 @@ const H = detailed ? 'h2' : 'h3';
   .services { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
   .service { position: relative; display: flex; flex-direction: column; gap: .55rem; padding: 1.5rem; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); transition: border-color .2s, transform .25s var(--ease); }
   .service:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); transform: translateY(-3px); }
-  .service-icon { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 1.2rem; margin-bottom: .4rem; }
   .kicker { font-size: .68rem; }
   .svc-title { font-size: 1.3rem; }
   .svc-title a { text-decoration: none; }
