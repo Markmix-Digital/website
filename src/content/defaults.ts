@@ -114,6 +114,9 @@ export interface SiteSettings {
   ogImageUrl: string;
   googleVerification: string;
   bingVerification: string;
+  /** Verified another way (DNS through Cloudflare, Bing's import from Google…), so no code is needed here. */
+  googleVerifiedElsewhere: boolean;
+  bingVerifiedElsewhere: boolean;
 }
 
 export interface ThemeColors { bg: string; surface: string; text: string; muted: string; accent: string }
@@ -213,6 +216,15 @@ export interface NotFoundSettings { kicker: string; title: string; text: string;
 export interface Tool { name: string; href: string; text: string; icon: string; tag: string }
 export interface ToolsSettings { page: PageControl; title: string; intro: string; badge: string; metaDescription: string; note: string; noteButton: Link; items: Tool[] }
 
+/** Your own words and picture for one address when it's shared (blank = automatic). */
+export interface ShareOverride { path: string; title: string; description: string; image: string; imageAlt: string; kicker: string }
+/** Link previews (WhatsApp, LinkedIn, Facebook, X, Slack…): the look of the made-for-you images and per-page wording. */
+export interface ShareSettings {
+  /** The made-for-you images. */
+  card: { showLogo: boolean; background: string; accent: string; footerLeft: string; footerRight: string };
+  pages: ShareOverride[];
+}
+
 export interface SiteContent {
   site: SiteSettings;
   theme: ThemeSettings;
@@ -229,9 +241,10 @@ export interface SiteContent {
   tools: ToolsSettings;
   notfound: NotFoundSettings;
   testimonials: TestimonialsSettings;
+  share: ShareSettings;
 }
 export type SettingsKey = keyof SiteContent;
-export const SETTINGS_KEYS: SettingsKey[] = ['site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials'];
+export const SETTINGS_KEYS: SettingsKey[] = ['site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials', 'share'];
 /** Only the super admin can change these (they could break the whole site). Must match mm_core_key() in markmix.sql. */
 export const CORE_KEYS: SettingsKey[] = ['site', 'theme', 'mail'];
 
@@ -292,6 +305,8 @@ export const defaults: SiteContent = {
     ogImageUrl: '',
     googleVerification: '',
     bingVerification: '',
+    googleVerifiedElsewhere: false,
+    bingVerifiedElsewhere: false,
   },
 
   theme: {
@@ -511,5 +526,9 @@ export const defaults: SiteContent = {
       { name: 'ZIP Extractor', href: '/tools/zip-extractor', text: 'Open ZIP archives and download any file inside.', icon: '📂', tag: 'Files' },
       { name: 'Age Calculator', href: '/tools/age-calculator', text: 'Your exact age in years, months and days, and your next birthday.', icon: '⏳', tag: 'Everyday' },
     ],
+  },
+  share: {
+    card: { showLogo: true, background: '', accent: '', footerLeft: '', footerRight: '' },
+    pages: [],
   },
 };

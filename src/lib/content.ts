@@ -1,6 +1,7 @@
 import { defaults, SETTINGS_KEYS, type SiteContent } from '../content/defaults';
 import { publicClient, serviceClient } from './supabase';
 import { merge } from './content-merge';
+import { inPreview } from './preview-scope';
 export { merge };
 
 export interface Project {
@@ -46,23 +47,62 @@ export const RESERVED_SLUGS = ['', 'index', 'api', 'dashboard', 'services', 'wor
 const reader = () => publicClient() ?? serviceClient();
 let cache: { at: number; value: SiteContent } | null = null;
 
+/**
+ * When the database doesn't answer, pages use the last version this server read successfully,
+ * never the built-in defaults, an empty Work list or a "not found". Otherwise visitors (and the
+ * page cache) could get default text or missing pages. With nothing read yet, the page fails and
+ * Vercel keeps serving its previous good copy; a build fails instead of publishing defaults.
+ */
+class DatabaseDown extends Error {}
+const lastGood = {
+  settings: null as SiteContent | null,
+  projects: null as Project[] | null,
+  project: new Map<string, Project | null>(),
+  page: new Map<string, SitePage | null>(),
+  pages: null as SitePage[] | null,
+};
+function fallback<T>(what: string, e: unknown, last: T | null | undefined, known: boolean): T {
+  console.error(`[content] ${what}`, e);
+  if (known) return last as T;
+  throw new Error(`${what} could not be read from the database`);
+}
+
 /** All site content: what's saved in the dashboard, merged over the built-in defaults. */
-export async function getContent(): Promise<SiteContent> {
-  if (cache && Date.now() - cache.at < 15_000) return cache.value;
+export async function getContent(opts: { preview?: boolean } = {}): Promise<SiteContent> {
+  const preview = opts.preview || inPreview();
+  if (!preview && cache && Date.now() - cache.at < 15_000) return cache.value;
   let saved: Record<string, unknown> = {};
+  const savedAt: Record<string, string> = {};
   try {
     const db = reader();
     if (db) {
-      const { data, error } = await db.from('mm_settings').select('key,value').in('key', SETTINGS_KEYS);
-      if (error) console.error('[content] settings', error.message);
-      else saved = Object.fromEntries((data ?? []).map((r: { key: string; value: unknown }) => [r.key, r.value]));
+      const { data, error } = await db.from('mm_settings').select('key,value,updated_at').in('key', SETTINGS_KEYS);
+      if (error) throw new DatabaseDown(error.message);
+      for (const r of (data ?? []) as { key: string; value: unknown; updated_at: string }[]) { saved[r.key] = r.value; savedAt[r.key] = r.updated_at; }
     }
+    if (preview) saved = { ...saved, ...(await loadDrafts('settings:', savedAt)) };
   } catch (e) {
+    if (reader()) return fallback('Site settings', e, lastGood.settings, !!lastGood.settings);
     console.error('[content] settings', e);
   }
   const value = Object.fromEntries(SETTINGS_KEYS.map((k) => [k, merge(defaults[k], saved[k])])) as unknown as SiteContent;
-  cache = { at: Date.now(), value };
+  if (!preview) { cache = { at: Date.now(), value }; lastGood.settings = value; }
   return value;
+}
+
+/**
+ * Unsaved drafts from the dashboard's Preview (mm_drafts), keyed by what follows the prefix. A draft
+ * only counts while it is newer than the saved version, so an old preview never hides newer work.
+ */
+export async function loadDrafts(prefix: string, savedAt: Record<string, string | null | undefined> = {}): Promise<Record<string, unknown>> {
+  const db = serviceClient();
+  if (!db) return {};
+  const { data } = await db.from('mm_drafts').select('key,value,updated_at').like('key', `${prefix}%`);
+  const fresh = (data ?? []).filter((r: { key: string; updated_at: string | null }) => {
+    const saved = savedAt[r.key.slice(prefix.length)];
+    return !saved || !r.updated_at || new Date(r.updated_at).getTime() > new Date(saved).getTime();
+  });
+  return Object.fromEntries(fresh.map((r: { key: string; value: unknown }) => [r.key.slice(prefix.length), r.value]));
 }
 
 export async function getProjects(): Promise<Project[]> {
@@ -70,11 +110,11 @@ export async function getProjects(): Promise<Project[]> {
     const db = reader();
     if (!db) return [];
     const { data, error } = await db.from('mm_projects').select('*').eq('published', true).order('sort_order').order('created_at', { ascending: false });
-    if (error) { console.error('[projects]', error.message); return []; }
-    return (data as Project[]) ?? [];
+    if (error) throw new DatabaseDown(error.message);
+    lastGood.projects = (data as Project[]) ?? [];
+    return lastGood.projects;
   } catch (e) {
-    console.error('[projects]', e);
-    return [];
+    return fallback('Projects', e, lastGood.projects, !!lastGood.projects);
   }
 }
 
@@ -82,10 +122,21 @@ export async function getProject(slug: string): Promise<Project | null> {
   try {
     const db = reader();
     if (!db) return null;
-    const { data } = await db.from('mm_projects').select('*').eq('slug', slug).eq('published', true).maybeSingle();
+    const preview = inPreview();
+    const admin = preview ? serviceClient() : null;
+    let q = (admin ?? db).from('mm_projects').select('*').eq('slug', slug);
+    if (!admin) q = q.eq('published', true);
+    const { data, error } = await q.maybeSingle();
+    if (error) throw new DatabaseDown(error.message);
+    if (admin) {
+      const saved = data as Project | null;
+      const draft = (await loadDrafts(`project:${saved?.id ?? slug}`, { '': saved?.updated_at }))[''] as Project | undefined;
+      return draft ? ({ ...(saved ?? {}), ...draft } as Project) : saved;
+    }
+    lastGood.project.set(slug, (data as Project) ?? null);
     return (data as Project) ?? null;
-  } catch {
-    return null;
+  } catch (e) {
+    return fallback(`Project ${slug}`, e, lastGood.project.get(slug), lastGood.project.has(slug));
   }
 }
 
@@ -95,10 +146,21 @@ export async function getPage(slug: string): Promise<SitePage | null> {
   try {
     const db = reader();
     if (!db) return null;
-    const { data } = await db.from('mm_pages').select('*').eq('slug', clean).eq('published', true).maybeSingle();
+    const preview = inPreview();
+    const admin = preview ? serviceClient() : null;
+    let q = (admin ?? db).from('mm_pages').select('*').eq('slug', clean);
+    if (!admin) q = q.eq('published', true);
+    const { data, error } = await q.maybeSingle();
+    if (error) throw new DatabaseDown(error.message);
+    if (admin) {
+      const saved = data as SitePage | null;
+      const draft = (await loadDrafts(`page:${clean}`, { '': saved?.updated_at }))[''] as SitePage | undefined;
+      return draft ? ({ ...(saved ?? {}), ...draft, slug: clean } as SitePage) : saved; // hidden pages show in previews
+    }
+    lastGood.page.set(clean, (data as SitePage) ?? null);
     return (data as SitePage) ?? null;
-  } catch {
-    return null;
+  } catch (e) {
+    return fallback(`Page /${clean}`, e, lastGood.page.get(clean), lastGood.page.has(clean));
   }
 }
 
@@ -106,10 +168,12 @@ export async function listPages(): Promise<SitePage[]> {
   try {
     const db = reader();
     if (!db) return [];
-    const { data } = await db.from('mm_pages').select('slug,title,description,noindex,published,sort_order,updated_at').eq('published', true).order('sort_order');
-    return (data as SitePage[]) ?? [];
-  } catch {
-    return [];
+    const { data, error } = await db.from('mm_pages').select('slug,title,description,noindex,published,sort_order,updated_at').eq('published', true).order('sort_order');
+    if (error) throw new DatabaseDown(error.message);
+    lastGood.pages = (data as SitePage[]) ?? [];
+    return lastGood.pages;
+  } catch (e) {
+    return fallback('The list of pages', e, lastGood.pages, !!lastGood.pages);
   }
 }
 

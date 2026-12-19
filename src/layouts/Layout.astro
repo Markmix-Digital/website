@@ -6,6 +6,8 @@ import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import { getContent, themeCss } from '../lib/content';
 import { clip, verificationCode } from '../lib/text';
+import { inPreview } from '../lib/preview-scope';
+import { shareFor, cardVersion, ogImagePath, isImageUrl, previewImage, SHARE_LIMITS } from '../lib/share';
 import type { SiteContent } from '../content/defaults';
 import grotesk700 from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
 import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
@@ -31,10 +33,11 @@ interface Props {
 
 const content = Astro.props.content ?? (await getContent());
 const { site, theme } = content;
+const preview = inPreview();
 const {
   title = site.defaultTitle,
   description = site.description,
-  noindex = false,
+  noindex: noindexProp = false,
   ogType = 'website',
   bare = false,
   jsonLd,
@@ -42,12 +45,25 @@ const {
   ogImageUrl,
   manifest = '/site.webmanifest',
 } = Astro.props;
+// Dashboard previews are never indexed.
+const noindex = noindexProp || preview;
 
 const base = (Astro.site?.href ?? '').replace(/\/$/, '');
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const canonical = base + (path === '/' ? '/' : path);
 const metaDescription = clip(description, 160);
-const shareImage = ogImageUrl || site.ogImageUrl || `${base}/api/og?title=${encodeURIComponent(title.split(' | ')[0].slice(0, 110))}${ogKicker ? `&kicker=${encodeURIComponent(ogKicker)}` : ''}`;
+// Link previews (WhatsApp, LinkedIn…). Your own words and picture for this address
+// (Dashboard → Share previews) come first, then the page's own, then a made-for-you image.
+const share = content.share;
+const custom = shareFor(share, path);
+const shareTitle = title.split(' | ')[0];
+const previewTitle = clip(custom.title?.trim() || title, SHARE_LIMITS.title);
+const previewDescription = clip(custom.description?.trim() || description, SHARE_LIMITS.description);
+const ownImage = [custom.image, ogImageUrl, site.ogImageUrl].find(isImageUrl)?.trim();
+const ownPreview = ownImage ? previewImage(ownImage, base || 'https://markmix-digital.vercel.app') : null;
+const imageSized = !ownPreview || ownPreview.sized;
+const shareImage = ownPreview?.url || `${base}${ogImagePath((custom.title?.trim() || shareTitle).slice(0, 110), custom.kicker?.trim() || ogKicker, cardVersion(share, site, theme))}`;
+const shareAlt = clip(custom.imageAlt?.trim() || previewTitle, SHARE_LIMITS.alt);
 const googleCode = verificationCode(site.googleVerification);
 const bingCode = verificationCode(site.bingVerification);
 const customTheme = themeCss(theme);
@@ -127,17 +143,21 @@ const speculation = {
     {googleCode && <meta name="google-site-verification" content={googleCode} />}
     {bingCode && <meta name="msvalidate.01" content={bingCode} />}
 
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={metaDescription} />
+    <meta property="og:title" content={previewTitle} />
+    <meta property="og:description" content={previewDescription} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={brandName} />
     <meta property="og:image" content={shareImage} />
-    <meta property="og:image:alt" content={title} />
+    {imageSized && <meta property="og:image:width" content="1200" />}
+    {imageSized && <meta property="og:image:height" content="630" />}
+    {imageSized && <meta property="og:image:type" content={ownPreview ? 'image/jpeg' : 'image/png'} />}
+    <meta property="og:image:alt" content={shareAlt} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={metaDescription} />
+    <meta name="twitter:title" content={previewTitle} />
+    <meta name="twitter:description" content={previewDescription} />
     <meta name="twitter:image" content={shareImage} />
+    <meta name="twitter:image:alt" content={shareAlt} />
 
     <!-- The two fonts every page needs first: headings and body text -->
     <link rel="preload" href={grotesk700} as="font" type="font/woff2" crossorigin />
@@ -178,6 +198,12 @@ const speculation = {
     <slot name="head" />
   </head>
   <body>
+    {preview && (
+      <>
+        <div class="mm-preview-bar" role="status">Preview with your unsaved changes · not live yet</div>
+        <style is:inline>.mm-preview-bar{position:sticky;top:0;z-index:9999;padding:.45rem 1rem;text-align:center;font:600 .8rem/1.3 system-ui,sans-serif;background:#f5c542;color:#111}</style>
+      </>
+    )}
     <a class="skip-link" href="#main">Skip to content</a>
     {!bare && <Nav site={site} />}
     <main id="main">
@@ -260,5 +286,6 @@ const speculation = {
       </script>
     )}
     <script is:inline src="/js/loadbar.js" data-color="--accent" defer></script>
+    {!bare && !preview && <script is:inline src="/js/hit.js" defer></script>}
   </body>
 </html>

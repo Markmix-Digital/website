@@ -6,6 +6,7 @@ import { siteUrl } from './hosts';
 import { useUnsaved, confirmLeave } from './unsaved';
 import { asset } from './runtime';
 import { STARTER_PROJECTS } from './starter-projects';
+import { LivePreview, openPreview, clearDraft } from './preview';
 
 /** Images saved as site paths (/work/…) are shown from the website, wherever the dashboard runs. */
 const img = (u: string) => (u.startsWith('/') ? asset(u) : u);
@@ -105,6 +106,11 @@ function ProjectEditor({ project, onClose }: { project: Project; onClose: (msg?:
   const dirty = JSON.stringify(p) !== JSON.stringify(project);
   useUnsaved(`project:${project.id ?? 'new'}`, dirty, () => p);
   const set = <K extends keyof Project>(k: K, v: Project[K]) => setP((x) => ({ ...x, [k]: v }));
+  const [live, setLive] = useState(false);
+  // Previews draw the project's saved address (a new one uses the address being typed).
+  const liveSlug = project.id ? project.slug : slugify(p.slug || p.title) || 'new-project';
+  const draftKey = `project:${project.id ?? liveSlug}`;
+  const draftValue = { ...p, slug: liveSlug, published: true };
 
   async function save() {
     const slug = slugify(p.slug || p.title);
@@ -115,6 +121,7 @@ function ProjectEditor({ project, onClose }: { project: Project; onClose: (msg?:
     const { error } = await q;
     setBusy(false);
     if (error) { setMsg(/duplicate|unique/i.test(error.message) ? 'Another project already uses that link name. Change it below.' : friendlyError(error.message)); return; }
+    void clearDraft(draftKey);
     const text = await publish([`/work/${slug}`, '/work', '/']);
     onClose(text);
   }
@@ -126,10 +133,13 @@ function ProjectEditor({ project, onClose }: { project: Project; onClose: (msg?:
   }
 
   return (
-    <div class="adm-form">
+    <div class={`adm-form${live ? ' adm-live-pad' : ''}`}>
+      {live && <LivePreview float draftKey={draftKey} value={draftValue} path={`work/${liveSlug}`} onClose={() => setLive(false)} />}
       <div class="adm-toolbar adm-sticky">
         <button class="adm-btn" onClick={() => confirmLeave() && onClose()}>← All projects</button>
         <div class="adm-grow" />
+        <button class="adm-btn" aria-pressed={live} title="See the project page beside the editor as you type" onClick={() => setLive(!live)}>{live ? 'Hide preview' : 'Live preview'}</button>
+        <button class="adm-btn" title="Open your unsaved changes in a new tab" onClick={() => openPreview(draftKey, draftValue, `work/${liveSlug}`)}>Preview ↗</button>
         {p.id && <a class="adm-btn" href={siteUrl(`/work/${p.slug}`)} target="_blank" rel="noopener">View ↗</a>}
         <button class="adm-btn primary" data-save disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save & publish'}</button>
       </div>

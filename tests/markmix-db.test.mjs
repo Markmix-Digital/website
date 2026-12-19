@@ -153,4 +153,26 @@ ok('payments: only you and your admins can see or change them; every change is l
 const t = (await db.query(`select updated_at > created_at as touched from mm_leads where email = 'ama@example.com'`)).rows[0];
 assert.ok(t.touched !== false);
 ok('updated_at is maintained');
+
+// Previews and visitor stats
+await as('authenticated', ADMIN, async () => {
+  await db.query(`insert into mm_drafts (key, value) values ('settings:home', '{"title":"Draft"}')`);
+  assert.equal((await db.query(`select * from mm_drafts`)).rows.length, 1, 'admins keep preview drafts');
+}, { email: 'me@example.com' });
+await db.exec(`select public.mm_track_view('/pricing', 'google.com'); select public.mm_track_view('/pricing', 'google.com');`);
+assert.equal((await db.query(`select views from mm_page_views where path = '/pricing'`)).rows[0].views, 2, 'views add up per page and day');
+await as('anon', null, async () => {
+  assert.equal((await db.query(`select * from mm_drafts`).catch(() => ({ rows: [] }))).rows.length, 0, 'visitors cannot read drafts');
+  assert.equal((await db.query(`select * from mm_page_views`).catch(() => ({ rows: [] }))).rows.length, 0, 'visitors cannot read stats');
+  assert.ok(await fails(db.query(`select public.mm_track_view('/x', '')`)), 'visitors cannot call the counter directly');
+});
+await as('authenticated', STRANGER, async () => {
+  assert.equal((await db.query(`select * from mm_drafts`)).rows.length, 0, 'signed-in strangers see no drafts');
+  assert.equal((await db.query(`select * from mm_page_views`)).rows.length, 0, 'signed-in strangers see no stats');
+  assert.ok(await fails(db.query(`insert into mm_drafts (key, value) values ('x', '{}')`)), 'strangers cannot write drafts');
+});
+await as('authenticated', ADMIN, async () => {
+  assert.equal((await db.query(`select * from mm_page_views`)).rows.length, 1, 'admins see the stats');
+}, { email: 'me@example.com' });
+ok('preview drafts and visitor stats: only you and your admins can see them; the counter only runs on the server');
 console.log(`\nAll ${n} checks passed.`);

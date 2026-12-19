@@ -39,8 +39,11 @@ const MailTest = lazy(() => import('./MailTest').then((m) => m.MailTest));
 const Payments = lazy<{ nav: Nav; focusId?: string }>(() => import('./Payments').then((m) => m.Payments));
 type SettingsProps = { settingsKey: string; schemaName: string; intro?: string; viewHref?: string };
 const Settings = lazy<SettingsProps>(() => import('./SettingsSection').then((m) => m.SettingsSection));
+const Visitors = lazy(() => import('./Visitors').then((m) => m.Visitors));
+const Seo = lazy<{ nav: Nav }>(() => import('./Seo').then((m) => m.Seo));
+const SharePreviews = lazy(() => import('./SharePreviews').then((m) => m.SharePreviews));
 
-export type Section = 'overview' | 'leads' | 'payments' | 'testimonials' | 'home' | 'services' | 'work' | 'pricing' | 'process' | 'about' | 'faq' | 'contact' | 'tools' | 'pages' | 'notfound' | 'site' | 'theme' | 'mail' | 'media' | 'admins' | 'log' | 'account';
+export type Section = 'overview' | 'leads' | 'payments' | 'visitors' | 'seo' | 'share' | 'testimonials' | 'home' | 'services' | 'work' | 'pricing' | 'process' | 'about' | 'faq' | 'contact' | 'tools' | 'pages' | 'notfound' | 'site' | 'theme' | 'mail' | 'media' | 'admins' | 'log' | 'account';
 export type Role = 'super' | 'admin';
 /** editId opens one item: a project id, a page slug or a lead id. */
 export interface Nav { go: (s: Section, opts?: { editPostId?: string; editId?: string }) => void; refreshCounts: () => void }
@@ -49,6 +52,7 @@ const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'leads', label: 'Leads' },
   { id: 'payments', label: 'Payments' },
+  { id: 'visitors', label: 'Visitors' },
   { id: 'home', label: 'Homepage', group: 'Website' },
   { id: 'services', label: 'Services', group: 'Website' },
   { id: 'work', label: 'Work', group: 'Website' },
@@ -61,6 +65,8 @@ const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'tools', label: 'Free tools', group: 'Website' },
   { id: 'pages', label: 'Pages', group: 'Website' },
   { id: 'notfound', label: 'Not-found page', group: 'Website' },
+  { id: 'seo', label: 'SEO checker', group: 'Website' },
+  { id: 'share', label: 'Share previews', group: 'Website' },
   { id: 'media', label: 'Media library', group: 'Settings' },
   { id: 'site', label: 'Site & footer', group: 'Settings' },
   { id: 'theme', label: 'Colours', group: 'Settings' },
@@ -291,6 +297,9 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
           {section === 'site' && role === 'super' && <Settings key="site" settingsKey="site" schemaName="siteSchema" intro="Name, menu, contact details, footer, social links and search engines." />}
           {section === 'theme' && role === 'super' && <Settings key="theme" settingsKey="theme" schemaName="themeSchema" viewHref="/" intro="Site colours for dark and light mode. Leave a colour blank to keep the original." />}
           {section === 'media' && <Media />}
+          {section === 'visitors' && <Visitors />}
+          {section === 'seo' && <Seo nav={nav} />}
+          {section === 'share' && <SharePreviews />}
           {section === 'account' && <Account email={session?.user.email ?? ''} />}
         </div>
       </div>

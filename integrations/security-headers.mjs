@@ -38,8 +38,22 @@ export const SECURITY_HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
 };
 
-/** First routing rule: every path except MXPass and the dashboard package. */
-export const securityRule = () => ({ src: '^/(?!tools/mxpass(?:/|$)|embed/).*$', headers: SECURITY_HEADERS, continue: true });
+/** First routing rule: every path except MXPass, the dashboard package and dashboard previews. */
+export const securityRule = () => ({ src: '^/(?!tools/mxpass(?:/|$)|embed/|preview(?:/|$)).*$', headers: SECURITY_HEADERS, continue: true });
+
+/**
+ * Dashboard previews (/preview/…): the same headers, except they may be shown inside the dashboard's
+ * Live preview panel, also when that dashboard runs inside ctrl.lordbismark.me. Never indexed.
+ */
+const PREVIEW_FRAMERS = "'self' https://ctrl.lordbismark.me https://lordbismark.me";
+export const previewRule = () => {
+  const { 'X-Frame-Options': _drop, ...rest } = SECURITY_HEADERS;
+  return {
+    src: '^/preview(?:/.*)?$',
+    headers: { ...rest, 'Content-Security-Policy': contentSecurityPolicy().replace("frame-ancestors 'self'", `frame-ancestors ${PREVIEW_FRAMERS}`), 'X-Robots-Tag': 'noindex, nofollow' },
+    continue: true,
+  };
+};
 
 export default function securityHeaders() {
   return {
@@ -49,7 +63,7 @@ export default function securityHeaders() {
         const file = new URL('../.vercel/output/config.json', import.meta.url);
         let config;
         try { config = JSON.parse(await readFile(file, 'utf8')); } catch { return; }
-        config.routes = [securityRule(), ...(config.routes ?? [])];
+        config.routes = [securityRule(), previewRule(), ...(config.routes ?? [])];
         await writeFile(file, JSON.stringify(config, null, '\t'));
         logger.info('Security headers added to every page.');
       },

@@ -31,7 +31,7 @@ create table if not exists public.mm_settings (
 );
 alter table public.mm_settings drop constraint if exists mm_settings_key_check;
 alter table public.mm_settings add constraint mm_settings_key_check
-  check (key in ('site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials'));
+  check (key in ('site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials', 'share'));
 
 -- ── Portfolio / case studies ───────────────────────────────────────────────
 create table if not exists public.mm_projects (
@@ -309,6 +309,42 @@ exception when others then
   raise warning 'Markmix media permissions skipped: %', sqlerrm;
 end
 $$;
+
+-- ── Dashboard previews: unsaved changes, read only while drawing a /preview/… page ──
+create table if not exists public.mm_drafts (
+  key        text primary key,
+  value      jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.mm_drafts enable row level security;
+drop policy if exists "mm drafts edit" on public.mm_drafts;
+create policy "mm drafts edit" on public.mm_drafts for all to authenticated using (public.mm_can_edit()) with check (public.mm_can_edit());
+revoke all on public.mm_drafts from anon;
+grant select, insert, update, delete on public.mm_drafts to authenticated;
+grant all on public.mm_drafts to service_role;
+
+-- ── Visitor stats: one row per page, day and where visitors came from (no cookies, no personal data) ──
+create table if not exists public.mm_page_views (
+  day      date not null,
+  path     text not null,
+  referrer text not null default '',
+  views    integer not null default 0,
+  primary key (day, path, referrer)
+);
+alter table public.mm_page_views enable row level security;
+drop policy if exists "mm views read" on public.mm_page_views;
+create policy "mm views read" on public.mm_page_views for select to authenticated using (public.mm_can_edit());
+revoke all on public.mm_page_views from anon, authenticated;
+grant select on public.mm_page_views to authenticated;
+grant all on public.mm_page_views to service_role;
+create or replace function public.mm_track_view(p_path text, p_referrer text)
+returns void language sql security definer set search_path = public as $$
+  insert into public.mm_page_views (day, path, referrer, views)
+  values (current_date, left(p_path, 200), left(coalesce(p_referrer, ''), 120), 1)
+  on conflict (day, path, referrer) do update set views = public.mm_page_views.views + 1;
+$$;
+revoke all on function public.mm_track_view(text, text) from public, anon, authenticated;
+grant execute on function public.mm_track_view(text, text) to service_role;
 
 -- Starter content (only added if missing; edit or delete it in the dashboard)
 insert into public.mm_projects (slug, title, category, year, summary, tags, link_url, link_label, featured, sort_order) values

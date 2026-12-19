@@ -301,7 +301,9 @@ export const siteSchema: Field[] = [
   { k: 'search', label: 'Search engines & sharing', type: 'group', flat: true, fields: [
     { k: 'ogImageUrl', label: 'Share image for all pages (1200×630, optional)', type: 'image', help: 'Blank = a branded image is made for each page automatically.' },
     { k: 'googleVerification', label: 'Google Search Console code', type: 'text', placeholder: 'Paste the code or the whole <meta …> tag' },
+    { k: 'googleVerifiedElsewhere', label: 'Google Search Console is already verified another way', type: 'bool', help: 'Turn on if you verified with DNS (for example Cloudflare\'s automatic setup). No code needed then.' },
     { k: 'bingVerification', label: 'Bing Webmaster code', type: 'text', placeholder: 'Paste the code or the whole <meta …> tag' },
+    { k: 'bingVerifiedElsewhere', label: 'Bing Webmaster Tools is already verified another way', type: 'bool', help: 'Turn on if you imported the site from Google Search Console or verified with DNS.' },
   ] },
 ];
 
