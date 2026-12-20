@@ -217,9 +217,15 @@ export interface Tool { name: string; href: string; text: string; icon: string; 
 export interface ToolsSettings { page: PageControl; title: string; intro: string; badge: string; metaDescription: string; note: string; noteButton: Link; items: Tool[] }
 
 /** Your own words and picture for one address when it's shared (blank = automatic). */
-export interface ShareOverride { path: string; title: string; description: string; image: string; imageAlt: string; kicker: string }
+export interface ShareOverride {
+  path: string; title: string; description: string; image: string; imageAlt: string; kicker: string;
+  /** Picture in this page's preview: '' = follow the site setting, 'on' = show one, 'off' = text only. Choosing a picture turns it on. */
+  picture?: '' | 'on' | 'off';
+}
 /** Link previews (WhatsApp, LinkedIn, Facebook, X, Slack…): the look of the made-for-you images and per-page wording. */
 export interface ShareSettings {
+  /** Pictures in link previews: 'off' = text-only cards (title, text, address) unless a page turns its picture on; 'on' = every page shows one. */
+  pictures: 'off' | 'on';
   /** The made-for-you images. */
   card: { showLogo: boolean; background: string; accent: string; footerLeft: string; footerRight: string };
   pages: ShareOverride[];
@@ -528,6 +534,7 @@ export const defaults: SiteContent = {
     ],
   },
   share: {
+    pictures: 'off',
     card: { showLogo: true, background: '', accent: '', footerLeft: '', footerRight: '' },
     pages: [],
   },
