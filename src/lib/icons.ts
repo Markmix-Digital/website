@@ -1,4 +1,5 @@
 // Favicon and app icons: the Markmix mx logo on a light rounded tile (or the image set in the dashboard).
+import { isImageUrl } from './share';
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import grotesk700 from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff?inline';
@@ -16,7 +17,7 @@ export interface IconLook { text: string; bg: string; accent: string; image: str
 export async function iconLook(): Promise<IconLook> {
   const { site, theme } = await getContent();
   const text = (site.iconText || site.name?.[0] || 'M').trim().slice(0, 3);
-  const pick = [site.faviconUrl, site.logoUrl].find((u) => /^https:\/\//.test(u || '')) || '';
+  const pick = [site.faviconUrl, site.logoUrl].find(isImageUrl)?.trim() || '';
   return { text, bg: TILE, accent: hex(theme.dark.accent, '#3b82f6'), image: pick };
 }
 
@@ -69,15 +70,20 @@ export const iconHeaders = (type: string) => ({
   'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
 });
 
-/** The uploaded icon image as a data URL (PNG/JPEG/WebP/GIF only), or null. */
+/**
+ * The uploaded icon image as a PNG data URL, or null. Any picture works (PNG, JPEG, WebP, AVIF, GIF,
+ * SVG): it's converted once, keeping its shape (logos aren't cropped).
+ */
 async function imageData(url: string): Promise<{ dataUrl: string; type: string } | null> {
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
     const type = (res.headers.get('content-type') || '').split(';')[0];
-    if (!res.ok || !/^image\/(png|jpeg|webp|gif)$/.test(type)) return null;
+    if (!res.ok || !/^image\//.test(type)) return null;
     const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > 3_000_000) return null;
-    return { dataUrl: `data:${type};base64,${buf.toString('base64')}`, type };
+    if (buf.length > 8_000_000) return null;
+    const { default: sharp } = await import('sharp');
+    const png = await sharp(buf, { density: 300 }).rotate().resize(1024, 1024, { fit: 'inside', withoutEnlargement: false }).png().toBuffer();
+    return { dataUrl: `data:image/png;base64,${png.toString('base64')}`, type: 'image/png' };
   } catch {
     return null;
   }
@@ -103,7 +109,7 @@ export async function iconAsSvg(size = 512, maskable = false): Promise<string> {
   return imageSvg((await logoImage(look)).dataUrl, size, look.bg, maskable);
 }
 
-/** The icon as PNG at a given size. resvg can't decode WebP/GIF, so those use the built-in logo. */
+/** The icon as PNG at a given size (any uploaded picture works: it's converted to PNG first). */
 export async function iconAsPng(size: number, maskable = false): Promise<Buffer> {
   const look = await iconLook();
   let img = await logoImage(look);

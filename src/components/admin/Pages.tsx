@@ -3,6 +3,7 @@ import { db, slugify, friendlyError, fmtDate } from './db';
 import { publish } from './publish';
 import { siteUrl } from './hosts';
 import { useUnsaved, confirmLeave } from './unsaved';
+import { LivePreview, openPreview, clearDraft } from './preview';
 
 interface Page { slug: string; title: string; description: string; body: string; published: boolean; noindex: boolean; sort_order: number; updated_at?: string }
 const RESERVED = ['work', 'services', 'pricing', 'about', 'contact', 'tools', 'dashboard', 'api', 'admin', '404'];
@@ -52,6 +53,8 @@ function PageEditor({ page, isNew, onClose }: { page: Page; isNew: boolean; onCl
   const [err, setErr] = useState('');
   useUnsaved(`page:${page.slug || 'new'}`, JSON.stringify(p) !== JSON.stringify(page), () => p);
   const set = <K extends keyof Page>(k: K, v: Page[K]) => setP((x) => ({ ...x, [k]: v }));
+  const [live, setLive] = useState(false);
+  const liveSlug = slugify(p.slug || p.title) || 'new-page';
 
   async function save() {
     const slug = slugify(p.slug || p.title);
@@ -62,6 +65,7 @@ function PageEditor({ page, isNew, onClose }: { page: Page; isNew: boolean; onCl
     const { error } = isNew ? await db()!.from('mm_pages').insert(row) : await db()!.from('mm_pages').update(row).eq('slug', page.slug);
     setBusy(false);
     if (error) { setErr(/duplicate|unique/i.test(error.message) ? 'A page with that address already exists.' : friendlyError(error.message)); return; }
+    void clearDraft(`page:${slug}`);
     onClose(await publish([`/${slug}`]));
   }
   async function remove() {
@@ -72,10 +76,13 @@ function PageEditor({ page, isNew, onClose }: { page: Page; isNew: boolean; onCl
   }
 
   return (
-    <div class="adm-form">
+    <div class={`adm-form${live ? ' adm-live-pad' : ''}`}>
+      {live && <LivePreview float draftKey={`page:${liveSlug}`} value={{ ...p, slug: liveSlug }} path={liveSlug} onClose={() => setLive(false)} />}
       <div class="adm-toolbar adm-sticky">
         <button class="adm-btn" onClick={() => confirmLeave() && onClose()}>← All pages</button>
         <div class="adm-grow" />
+        <button class="adm-btn" aria-pressed={live} title="See the page beside the editor as you type" onClick={() => setLive(!live)}>{live ? 'Hide preview' : 'Live preview'}</button>
+        <button class="adm-btn" title="Open your unsaved changes in a new tab" onClick={() => openPreview(`page:${liveSlug}`, { ...p, slug: liveSlug }, liveSlug)}>Preview ↗</button>
         <button class="adm-btn primary" data-save disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save & publish'}</button>
       </div>
       {err && <p class="adm-msg error">{err}</p>}
