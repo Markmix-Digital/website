@@ -1,4 +1,4 @@
-// Copies a MXPass "site" build (npm run build:site in onebismark/onebismark-mxpass) into this site:
+// Copies a MXPass "site" build (npm run build:site in onebismark/mxpass) into this site:
 //   index.html   → src/vendor/mxpass/index.html   (served by src/pages/tools/mxpass.ts with security headers)
 //   cloud.html   → src/vendor/mxpass/cloud.html   (optional cloud connector, src/pages/tools/mxpass/cloud.ts)
 //   mxpass-sw.js → public/tools/mxpass-sw.js       (offline cache, scoped to /tools/mxpass)
