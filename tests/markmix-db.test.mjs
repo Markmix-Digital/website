@@ -150,6 +150,27 @@ await as('authenticated', STRANGER, async () => {
 });
 ok('payments: only you and your admins can see or change them; every change is logged; amounts and statuses are checked');
 
+// ── Donations ──
+await db.exec(`set role service_role; insert into mm_donations (project, name, email, amount_minor) values ('markmix-pdf-suite', 'Kofi', 'kofi@example.com', 2000); reset role;`);
+await as('anon', null, async () => {
+  assert.equal((await db.query(`select * from mm_donations`).catch(() => ({ rows: [] }))).rows.length, 0, 'visitors cannot list donations');
+  assert.ok(await fails(db.query(`insert into mm_donations (amount_minor) values (100)`)), 'visitors cannot add donations directly');
+});
+await as('authenticated', STRANGER, async () => {
+  assert.equal((await db.query(`select * from mm_donations`)).rows.length, 0, 'signed-in strangers see no donations');
+  assert.ok(await fails(db.query(`insert into mm_donations (amount_minor) values (100)`)), 'strangers cannot add donations');
+});
+await as('authenticated', ADMIN, async () => {
+  const d = (await db.query(`select reference, status from mm_donations`)).rows[0];
+  assert.match(d.reference, /^MMD-[A-F0-9]{12}$/); assert.equal(d.status, 'pending');
+  await db.query(`update mm_donations set status = 'paid', paid_at = now(), channel = 'manual'`);
+  assert.ok(await fails(db.query(`insert into mm_donations (amount_minor) values (0)`)), 'amount must be positive');
+  assert.ok(await fails(db.query(`update mm_donations set status = 'maybe'`)), 'status check');
+  await db.query(`insert into mm_settings (key, value) values ('donate', '{"enabled":true}') on conflict (key) do update set value = excluded.value`);
+  assert.ok((await db.query(`select 1 from mm_audit where table_name = 'mm_donations'`)).rows.length >= 2, 'donations are logged');
+}, { email: 'me@example.com' });
+ok('donations: saved by the server, seen and changed only by you and your admins; every change is logged');
+
 const t = (await db.query(`select updated_at > created_at as touched from mm_leads where email = 'ama@example.com'`)).rows[0];
 assert.ok(t.touched !== false);
 ok('updated_at is maintained');

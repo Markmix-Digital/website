@@ -52,6 +52,7 @@ export const PAGE_SECTIONS = {
   case_study: { cover: 'Cover image', story: 'Case study text', gallery: 'Gallery', tags: 'Tags', more: 'More work', cta: 'Start-a-project banner' },
   tools: { tools: 'Tools', note: 'Message under the tools' },
   contact: { details: 'Contact details', whatsapp: 'WhatsApp button' },
+  donate: { projects: 'Projects to support', totals: 'Raised so far (on each project)', wall: 'Thank-you list', ways: 'Other ways to help' },
 } as const;
 
 /** Client quotes. Only ones marked "client said yes" are ever shown. */
@@ -214,6 +215,40 @@ export interface WorkPageSettings { page: PageControl; title: string; intro: str
 export interface CaseStudySettings { page: PageControl; backLabel: string; moreTitle: string; moreLink: string; defaultLinkLabel: string; factClient: string; factType: string; factYear: string }
 export interface NotFoundSettings { kicker: string; title: string; text: string; primary: Link; secondary: Link }
 export interface Tool { name: string; href: string; text: string; icon: string; tag: string }
+/** One project people can donate to (Dashboard → Donations → Donate page). */
+export interface DonateProject {
+  /** Short id used in links: /donate?project=<slug>. Don't change it after people have donated. */
+  slug: string;
+  name: string;
+  text: string;
+  image: string;
+  /** The project's own address (optional), e.g. https://markmixpdf.vercel.app */
+  href: string;
+  /** Target in GH₵ (blank = no target, just the amount raised). */
+  goal: string;
+  show: boolean;
+}
+export interface DonateSettings {
+  page: PageControl;
+  /** Turns the Donate page (and the footer link) on or off. */
+  enabled: boolean;
+  title: string;
+  intro: string;
+  /** Quick amounts in GH₵, shown as buttons. */
+  amounts: string[];
+  /** Smallest donation in GH₵. */
+  minAmount: string;
+  projects: DonateProject[];
+  /** Title and text shown after a successful donation. */
+  thanksTitle: string;
+  thanksText: string;
+  wallTitle: string;
+  waysTitle: string;
+  ways: string[];
+  /** Adds a "Donate" link to the footer while donations are on. */
+  footerLink: boolean;
+  metaDescription: string;
+}
 export interface ToolsSettings { page: PageControl; title: string; intro: string; badge: string; metaDescription: string; note: string; noteButton: Link; items: Tool[] }
 
 /** Your own words and picture for one address when it's shared (blank = automatic). */
@@ -245,12 +280,13 @@ export interface SiteContent {
   work_page: WorkPageSettings;
   case_study: CaseStudySettings;
   tools: ToolsSettings;
+  donate: DonateSettings;
   notfound: NotFoundSettings;
   testimonials: TestimonialsSettings;
   share: ShareSettings;
 }
 export type SettingsKey = keyof SiteContent;
-export const SETTINGS_KEYS: SettingsKey[] = ['site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials', 'share'];
+export const SETTINGS_KEYS: SettingsKey[] = ['site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials', 'share', 'donate'];
 /** Only the super admin can change these (they could break the whole site). Must match mm_core_key() in markmix.sql. */
 export const CORE_KEYS: SettingsKey[] = ['site', 'theme', 'mail'];
 
@@ -532,6 +568,31 @@ export const defaults: SiteContent = {
       { name: 'ZIP Extractor', href: '/tools/zip-extractor', text: 'Open ZIP archives and download any file inside.', icon: '📂', tag: 'Files' },
       { name: 'Age Calculator', href: '/tools/age-calculator', text: 'Your exact age in years, months and days, and your next birthday.', icon: '⏳', tag: 'Everyday' },
     ],
+  },
+  donate: {
+    page: page('Support Markmix', ['projects', 'totals', 'wall', 'ways']),
+    enabled: true,
+    title: 'Support our free projects',
+    intro: 'Everything in our free tools is free for everyone: no ads, no sign-up, no limits. Your donation pays for hosting and helps us build more. Pay by mobile money or card, right here on this page.',
+    amounts: ['10', '20', '50', '100', '200'],
+    minAmount: '5',
+    projects: [
+      { slug: 'general', name: 'All Markmix projects', text: 'Not sure? We share it where it helps most: hosting, new tools and updates.', image: '', href: '', goal: '', show: true },
+      { slug: 'markmix-pdf-suite', name: 'Markmix PDF Suite', text: '34 free PDF, image and document tools that run in your browser. Your files never leave your device.', image: '', href: 'https://markmixpdf.vercel.app', goal: '', show: true },
+      { slug: 'mxpass', name: 'MXPass', text: 'A free, private password manager that works offline and with KeePass files.', image: '', href: '/tools/mxpass', goal: '', show: true },
+      { slug: 'free-tools', name: 'Free browser tools', text: 'QR code generator, file converter, ZIP tools and more, free and private.', image: '', href: '/tools', goal: '', show: true },
+    ],
+    thanksTitle: 'Thank you!',
+    thanksText: 'Your donation was received. A receipt is on its way to your email. You just helped keep these tools free for everyone.',
+    wallTitle: 'Recent supporters',
+    waysTitle: 'Other ways to help',
+    ways: [
+      'Share the tools with friends, classmates and colleagues.',
+      'Tell us what to build next or report a bug through our contact page.',
+      'Hire Markmix Digital for your website, app or business system.',
+    ],
+    footerLink: true,
+    metaDescription: 'Support Markmix Digital’s free projects, including Markmix PDF Suite and MXPass. Donate with mobile money or card, securely through Paystack.',
   },
   share: {
     pictures: 'off',

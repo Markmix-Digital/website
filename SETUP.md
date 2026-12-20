@@ -113,6 +113,19 @@ Every quote request records how the person first found the site (Google, Instagr
 
 The amount and currency are checked with Paystack before anything is marked paid, and card details never touch this site.
 
+## Donations
+
+The **Donate page** (`/donate`) lets anyone support Markmix projects (Markmix PDF Suite, MXPass, the free tools, or all of them) with mobile money, card or bank. Paystack's secure popup opens **on the page itself**, so nobody is sent away to another site.
+
+1. Run [`supabase/markmix.sql`](supabase/markmix.sql) again (it adds the donations table).
+2. It uses the same `PAYSTACK_SECRET_KEY` and the same webhook (`https://markmix-digital.vercel.app/api/paystack`) as Payments. Nothing else to set up, and **no public key is needed**: the server starts each payment and gives the popup a one-time code.
+3. **Dashboard → Donations → Donate page:** switch donations on or off, edit the text, the quick amounts, the smallest amount and the projects (each can have a target with a progress bar). The footer gets a **Donate** link while donations are on.
+4. **Dashboard → Donations:** totals per project, every donation (with the donor's message), a CSV download, and **Add a donation by hand** for cash or MoMo sent straight to you. **Copy donate link** gives a link that preselects a project, e.g. `/donate?project=markmix-pdf-suite`.
+
+Every donation is checked with Paystack (status, amount and currency) before it counts. You get an email for each one, and the donor gets a thank-you receipt. The public supporters list shows first names and messages only (never emails or amounts), and donors can choose to stay anonymous.
+
+**Payment links (`/pay`) now open the same popup too.** If a browser can't open it, they fall back to Paystack's own checkout page.
+
 ## Emails on a schedule
 
 With `CRON_SECRET` set in Vercel, add the same value in GitHub → **Markmix-Digital/website → Settings → Secrets and variables → Actions → New repository secret** named `CRON_SECRET`. Then:

@@ -331,3 +331,32 @@ export const testimonialsSchema: Field[] = [
     { k: 'permission', label: 'The client agreed to have this quote on the website', type: 'bool' },
   ] },
 ];
+
+export const donateSchema: Field[] = [
+  pageGroup(PAGE_SECTIONS.donate),
+  { k: 'enabled', label: 'Accept donations', type: 'bool', help: 'Off = the Donate page says donations are paused and the footer link disappears. Needs PAYSTACK_SECRET_KEY in Vercel.' },
+  { k: 'footerLink', label: 'Show a “Donate” link in the footer', type: 'bool' },
+  { k: 'title', label: 'Heading', type: 'text' },
+  { k: 'intro', label: 'Intro', type: 'textarea', rows: 3 },
+  { k: 'amounts', label: 'Quick amounts (GH₵)', type: 'strings', help: 'One per line, e.g. 10, 20, 50. The third one is picked at the start. Visitors can also type their own amount.' },
+  { k: 'minAmount', label: 'Smallest donation (GH₵)', type: 'text', placeholder: '5' },
+  { k: 'projects', label: 'Projects people can support', type: 'list', itemLabel: 'project', titleKey: 'name', help: 'Use the arrows to change the order. Link straight to one with /donate?project=<short id>, e.g. from the PDF Suite.', fields: [
+    { k: 'name', label: 'Name', type: 'text' },
+    { k: 'slug', label: 'Short id (lowercase, no spaces; don’t change it once people have donated)', type: 'text', placeholder: 'markmix-pdf-suite' },
+    { k: 'text', label: 'One or two sentences', type: 'textarea', rows: 2 },
+    { k: 'href', label: 'Project link (optional)', type: 'url', placeholder: 'https://… or /tools' },
+    { k: 'goal', label: 'Target in GH₵ (optional; shows a progress bar)', type: 'text', placeholder: '2000' },
+    { k: 'image', label: 'Small icon or logo (optional)', type: 'image' },
+    { k: 'show', label: 'Show on the Donate page', type: 'bool' },
+  ] },
+  { k: 'thanks', label: 'After someone donates', type: 'group', flat: true, fields: [
+    { k: 'thanksTitle', label: 'Thank-you heading', type: 'text' },
+    { k: 'thanksText', label: 'Thank-you text', type: 'textarea', rows: 2 },
+  ] },
+  { k: 'more', label: 'Supporters list & other ways to help', type: 'group', flat: true, fields: [
+    { k: 'wallTitle', label: 'Supporters list heading', type: 'text', help: 'Shows first names and messages only. Never emails or amounts per person. People can ask to stay anonymous.' },
+    { k: 'waysTitle', label: '“Other ways to help” heading', type: 'text' },
+    { k: 'ways', label: 'Other ways to help (one per line)', type: 'strings' },
+  ] },
+  { k: 'metaDescription', label: 'Description in Google', type: 'textarea', rows: 2 },
+];
