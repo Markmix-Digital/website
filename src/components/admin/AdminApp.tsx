@@ -37,13 +37,14 @@ const Admins = lazy<{ nav: Nav }>(() => import('./Admins').then((m) => m.Admins)
 const ChangeLog = lazy<{ actor?: string }>(() => import('./ChangeLog').then((m) => m.ChangeLog));
 const MailTest = lazy(() => import('./MailTest').then((m) => m.MailTest));
 const Payments = lazy<{ nav: Nav; focusId?: string }>(() => import('./Payments').then((m) => m.Payments));
+const Donations = lazy(() => import('./Donations').then((m) => m.Donations));
 type SettingsProps = { settingsKey: string; schemaName: string; intro?: string; viewHref?: string };
 const Settings = lazy<SettingsProps>(() => import('./SettingsSection').then((m) => m.SettingsSection));
 const Visitors = lazy(() => import('./Visitors').then((m) => m.Visitors));
 const Seo = lazy<{ nav: Nav }>(() => import('./Seo').then((m) => m.Seo));
 const SharePreviews = lazy(() => import('./SharePreviews').then((m) => m.SharePreviews));
 
-export type Section = 'overview' | 'leads' | 'payments' | 'visitors' | 'seo' | 'share' | 'testimonials' | 'home' | 'services' | 'work' | 'pricing' | 'process' | 'about' | 'faq' | 'contact' | 'tools' | 'pages' | 'notfound' | 'site' | 'theme' | 'mail' | 'media' | 'admins' | 'log' | 'account';
+export type Section = 'overview' | 'leads' | 'payments' | 'donations' | 'visitors' | 'seo' | 'share' | 'testimonials' | 'home' | 'services' | 'work' | 'pricing' | 'process' | 'about' | 'faq' | 'contact' | 'tools' | 'pages' | 'notfound' | 'site' | 'theme' | 'mail' | 'media' | 'admins' | 'log' | 'account';
 export type Role = 'super' | 'admin';
 /** editId opens one item: a project id, a page slug or a lead id. */
 export interface Nav { go: (s: Section, opts?: { editPostId?: string; editId?: string }) => void; refreshCounts: () => void }
@@ -52,6 +53,7 @@ const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'leads', label: 'Leads' },
   { id: 'payments', label: 'Payments' },
+  { id: 'donations', label: 'Donations' },
   { id: 'visitors', label: 'Visitors' },
   { id: 'home', label: 'Homepage', group: 'Website' },
   { id: 'services', label: 'Services', group: 'Website' },
@@ -290,6 +292,10 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
           {section === 'pages' && <Pages editId={editPostId} />}
           {section === 'testimonials' && <Settings key="testimonials" settingsKey="testimonials" schemaName="testimonialsSchema" viewHref="/" intro="Real quotes from happy clients. They show on the homepage (and on the project you link), only after you tick that the client agreed." />}
           {section === 'payments' && <Payments nav={nav} focusId={editPostId} />}
+          {section === 'donations' && <SubTabs tabs={[
+            ['Donations', <Donations />],
+            ['Donate page', <Settings key="donate" settingsKey="donate" schemaName="donateSchema" viewHref="/donate" intro="The Donate page: on/off, the projects people can support, quick amounts and the thank-you message. Payments open in Paystack’s popup on the page itself." />],
+          ]} />}
           {section === 'notfound' && <Settings key="notfound" settingsKey="notfound" schemaName="notFoundSchema" viewHref="/this-page-does-not-exist" intro="What people see when a link is broken or a page was removed." />}
           {section === 'mail' && role === 'super' && <><Settings key="mail" settingsKey="mail" schemaName="mailSchema" intro="Who emails come from and who gets alerts. Blank fields use the Vercel settings (the same as lordbismark.me for now)." /><MailTest /></>}
           {section === 'admins' && role === 'super' && <Admins nav={nav} />}

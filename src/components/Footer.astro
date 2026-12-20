@@ -1,7 +1,7 @@
 ---
 import type { SiteSettings } from '../content/defaults';
-interface Props { site: SiteSettings }
-const { site } = Astro.props;
+interface Props { site: SiteSettings; donate?: boolean }
+const { site, donate } = Astro.props;
 const year = new Date().getFullYear();
 const start = site.copyrightStartYear && site.copyrightStartYear !== String(year) ? `${site.copyrightStartYear}–` : '';
 const ext = (href: string) => (/^https?:/.test(href) ? 'noopener' : undefined);
@@ -18,7 +18,7 @@ const socials = site.socials.filter((s) => s.label && /^https?:\/\//.test(s.href
         {site.footerBlurb && <p>{site.footerBlurb}</p>}
       </div>
       <nav aria-label="Footer">
-        <ul class="footer-links">{site.footerLinks.filter((l) => l.label && l.href).map((l) => <li><a href={l.href} rel={ext(l.href)}>{l.label}</a></li>)}</ul>
+        <ul class="footer-links">{site.footerLinks.filter((l) => l.label && l.href).map((l) => <li><a href={l.href} rel={ext(l.href)}>{l.label}</a></li>)}{donate && !site.footerLinks.some((l) => /^\/donate/.test(l.href)) && <li><a href="/donate">Donate</a></li>}</ul>
       </nav>
     </div>
     <div class="footer-bottom">

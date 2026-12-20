@@ -20,7 +20,7 @@ export const money = (minor: number, currency = 'GHS') => {
   return `${sym}${(minor / 100).toLocaleString('en-GH', { minimumFractionDigits: minor % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 };
 
-async function call(path: string, init?: RequestInit) {
+export async function paystackCall(path: string, init?: RequestInit) {
   const res = await fetch(API + path, {
     ...init,
     headers: { Authorization: `Bearer ${paystackKey()}`, 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
@@ -38,9 +38,12 @@ export async function paymentByToken(token: string): Promise<Payment | null> {
   return (data as Payment) ?? null;
 }
 
-/** Start a checkout: returns Paystack's payment page address. Each attempt gets its own reference. */
-export async function startCheckout(p: Payment, returnUrl: string): Promise<string> {
-  const data = await call('/transaction/initialize', {
+/**
+ * Start a checkout. Returns the access code (opens the Paystack popup on our own page) and Paystack's
+ * payment page address (used only if the popup can't open). Each attempt gets its own reference.
+ */
+export async function startCheckout(p: Payment, returnUrl: string): Promise<{ url: string; accessCode: string; reference: string }> {
+  const data = await paystackCall('/transaction/initialize', {
     method: 'POST',
     body: JSON.stringify({
       email: p.email,
@@ -51,7 +54,7 @@ export async function startCheckout(p: Payment, returnUrl: string): Promise<stri
       metadata: { payment_id: p.id, description: p.description, custom_fields: [{ display_name: 'For', variable_name: 'for', value: p.description.slice(0, 100) }] },
     }),
   });
-  return data.authorization_url as string;
+  return { url: data.authorization_url as string, accessCode: data.access_code as string, reference: data.reference as string };
 }
 
 /**
@@ -62,7 +65,7 @@ export async function confirm(reference: string): Promise<Payment | null> {
   if (!paymentsEnabled() || !/^[A-Za-z0-9._=-]{6,100}$/.test(reference)) return null;
   const db = serviceClient();
   if (!db) return null;
-  const tx = await call(`/transaction/verify/${encodeURIComponent(reference)}`);
+  const tx = await paystackCall(`/transaction/verify/${encodeURIComponent(reference)}`);
   const id = tx?.metadata?.payment_id as string | undefined;
   if (!id) return null;
   const { data: p } = await db.from('mm_payments').select('*').eq('id', id).maybeSingle();

@@ -31,7 +31,7 @@ create table if not exists public.mm_settings (
 );
 alter table public.mm_settings drop constraint if exists mm_settings_key_check;
 alter table public.mm_settings add constraint mm_settings_key_check
-  check (key in ('site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials', 'share'));
+  check (key in ('site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials', 'share', 'donate'));
 
 -- ── Portfolio / case studies ───────────────────────────────────────────────
 create table if not exists public.mm_projects (
@@ -114,6 +114,28 @@ create table if not exists public.mm_payments (
   updated_at    timestamptz not null default now()
 );
 create index if not exists mm_payments_created_idx on public.mm_payments (created_at desc);
+
+-- ── Donations to Markmix projects (paid on the Donate page with the Paystack popup) ──
+create table if not exists public.mm_donations (
+  id            uuid primary key default gen_random_uuid(),
+  reference     text not null unique default 'MMD-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)),
+  project       text not null default 'general',             -- which project it supports (a slug from Dashboard → Donations)
+  name          text not null default '',
+  email         text not null default '',
+  message       text not null default '',
+  anonymous     boolean not null default false,              -- hide their name on the public "Thank you" list
+  amount_minor  bigint not null check (amount_minor > 0),    -- in pesewas (GH₵1 = 100)
+  currency      text not null default 'GHS',
+  status        text not null default 'pending' check (status in ('pending', 'paid', 'failed', 'abandoned')),
+  paid_at       timestamptz,
+  channel       text not null default '',                    -- card, mobile_money… (from Paystack) or "manual"
+  paystack_id   text not null default '',
+  note          text not null default '',
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+create index if not exists mm_donations_created_idx on public.mm_donations (created_at desc);
+create index if not exists mm_donations_paid_idx on public.mm_donations (status, project);
 
 -- ── Markmix admins (added by you in the dashboard) ─────────────────────────
 create table if not exists public.mm_staff (
@@ -198,6 +220,8 @@ begin
     who := case
       when tg_table_name = 'mm_leads' and tg_op = 'INSERT' then 'Website contact form'
       when tg_table_name = 'mm_payments' then 'Paystack (payment)'
+      when tg_table_name = 'mm_donations' and tg_op = 'INSERT' then 'Donate page'
+      when tg_table_name = 'mm_donations' then 'Paystack (donation)'
       else 'System' end;
   end if;
   insert into public.mm_audit (actor, actor_email, actor_role, action, table_name, row_key, row_label, old_row, new_row)
@@ -226,7 +250,7 @@ create index if not exists mm_projects_order_idx on public.mm_projects (sort_ord
 do $$
 declare t text;
 begin
-  foreach t in array array['mm_settings', 'mm_projects', 'mm_pages', 'mm_leads', 'mm_staff', 'mm_payments'] loop
+  foreach t in array array['mm_settings', 'mm_projects', 'mm_pages', 'mm_leads', 'mm_staff', 'mm_payments', 'mm_donations'] loop
     execute format('drop trigger if exists %1$s_touch on public.%1$s', t);
     execute format('create trigger %1$s_touch before update on public.%1$s for each row execute function public.mm_touch()', t);
     execute format('drop trigger if exists %1$s_audit on public.%1$s', t);
@@ -245,15 +269,17 @@ alter table public.mm_leads    enable row level security;
 alter table public.mm_staff    enable row level security;
 alter table public.mm_audit    enable row level security;
 alter table public.mm_payments enable row level security;
+alter table public.mm_donations enable row level security;
 
-revoke all on public.mm_settings, public.mm_projects, public.mm_pages, public.mm_leads, public.mm_staff, public.mm_audit, public.mm_payments from anon, authenticated;
+revoke all on public.mm_settings, public.mm_projects, public.mm_pages, public.mm_leads, public.mm_staff, public.mm_audit, public.mm_payments, public.mm_donations from anon, authenticated;
 grant select on public.mm_settings, public.mm_projects, public.mm_pages to anon, authenticated;
 grant insert, update, delete on public.mm_settings, public.mm_projects, public.mm_pages to authenticated;
 grant select, update, delete on public.mm_leads to authenticated;
 grant select, insert, update, delete on public.mm_staff to authenticated;
 grant select on public.mm_audit to authenticated;
 grant select, insert, update, delete on public.mm_payments to authenticated;
-grant all on public.mm_settings, public.mm_projects, public.mm_pages, public.mm_leads, public.mm_staff, public.mm_audit, public.mm_payments to service_role;
+grant select, insert, update, delete on public.mm_donations to authenticated;
+grant all on public.mm_settings, public.mm_projects, public.mm_pages, public.mm_leads, public.mm_staff, public.mm_audit, public.mm_payments, public.mm_donations to service_role;
 
 drop policy if exists "mm settings read"  on public.mm_settings;
 drop policy if exists "mm settings admin" on public.mm_settings;
@@ -285,6 +311,11 @@ create policy "mm leads admin delete" on public.mm_leads for delete to authentic
 -- Payments: you and Markmix admins. The public pay page reads its one payment on the server (by its private link).
 drop policy if exists "mm payments edit" on public.mm_payments;
 create policy "mm payments edit" on public.mm_payments for all to authenticated using (public.mm_can_edit()) with check (public.mm_can_edit());
+
+-- Donations: you and Markmix admins. The Donate page saves and confirms them on the server only,
+-- and the public "thank you" list and totals are read there too (names only, never emails).
+drop policy if exists "mm donations edit" on public.mm_donations;
+create policy "mm donations edit" on public.mm_donations for all to authenticated using (public.mm_can_edit()) with check (public.mm_can_edit());
 
 -- Admins list: you manage it; each Markmix admin can see (not change) their own entry.
 drop policy if exists "mm staff super" on public.mm_staff;

@@ -29,7 +29,7 @@ export const GET: APIRoute = async ({ site, url }) => {
     { loc: '/', lastmod: day(saved.home, saved.site, saved.testimonials, saved.process, saved.faq, ...work) },
     { loc: '/services', lastmod: day(saved.services) }, { loc: '/work', lastmod: day(saved.work_page, ...work) },
     { loc: '/pricing', lastmod: day(saved.pricing) }, { loc: '/about', lastmod: day(saved.about) },
-    { loc: '/contact', lastmod: day(saved.contact) }, { loc: '/tools', lastmod: day(saved.tools) },
+    { loc: '/contact', lastmod: day(saved.contact) }, { loc: '/tools', lastmod: day(saved.tools) }, { loc: '/donate', lastmod: day(saved.donate) },
     ...['mxpass', 'qr-code-generator', 'file-converter', 'zip-creator', 'zip-extractor', 'age-calculator'].map((t) => ({ loc: `/tools/${t}` })),
     ...projects.map((p) => ({ loc: `/work/${p.slug}`, lastmod: p.updated_at?.slice(0, 10), image: p.cover_url || undefined })),
     ...pages.filter((p) => !p.noindex).map((p) => ({ loc: `/${p.slug}`, lastmod: p.updated_at?.slice(0, 10) })),

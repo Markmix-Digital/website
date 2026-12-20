@@ -22,7 +22,7 @@ export const POST: APIRoute = async ({ request, site }) => {
   if (!db) return json({ error: 'Not configured' }, 503);
   const [pages, { data: projects }] = await Promise.all([listPages(), db.from('mm_projects').select('slug')]);
   const paths = [...new Set([
-    '/', '/services', '/work', '/pricing', '/about', '/contact', '/tools', '/404', '/sitemap-index.xml', '/site.webmanifest',
+    '/', '/services', '/work', '/pricing', '/about', '/contact', '/tools', '/donate', '/404', '/sitemap-index.xml', '/site.webmanifest',
     ...pages.map((p) => `/${p.slug}`),
     ...(projects ?? []).map((p: { slug: string }) => `/work/${p.slug}`),
   ])];

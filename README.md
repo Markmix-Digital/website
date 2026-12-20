@@ -35,5 +35,6 @@ Without Supabase keys the site still runs, showing the built-in content from `sr
 | Dashboard | `src/components/admin/` |
 | Database tables and permissions | `supabase/markmix.sql` |
 | Quote form handler | `src/pages/api/quote.ts` |
+| Donate page and donations | `src/pages/donate.astro`, `src/lib/donations.ts`, `src/pages/api/donate/`, `src/components/admin/Donations.tsx` |
 | Admins, roles and the change log | `supabase/markmix.sql`, `src/components/admin/Admins.tsx`, `ChangeLog.tsx` |
 | Dashboard packaged for ctrl.lordbismark.me/md | `src/embed/md.tsx`, `vite.embed.config.mjs` |
