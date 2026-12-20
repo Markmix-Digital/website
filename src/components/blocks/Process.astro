@@ -20,7 +20,7 @@ const { process, heading = true } = Astro.props;
       </li>
     ))}
   </ol>
-  {process.promise && <p class="promise" data-reveal><span aria-hidden="true">✦</span> {process.promise}</p>}
+  {process.promise && <p class="promise" data-reveal>{process.promise}</p>}
 </section>
 <style>
   .steps { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; counter-reset: step; }
