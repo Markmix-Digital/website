@@ -145,6 +145,11 @@ const ago = (iso: string) => {
 
   const form = document.querySelector<HTMLFormElement>('form[data-donate]');
   if (form) {
+    // Links like /donate?project=markmix-pdf-suite pick that project. (Done here because the page
+    // is cached once for every address, so the server can't pick it.)
+    const wanted = new URLSearchParams(location.search).get('project');
+    const choice = wanted && [...form.querySelectorAll<HTMLInputElement>('input[type=radio][name=project]')].find((r) => r.value === wanted);
+    if (choice) choice.checked = true;
     const amountInput = form.querySelector<HTMLInputElement>('input[name=amount]')!;
     const chips = [...form.querySelectorAll<HTMLButtonElement>('[data-amount]')];
     const btn = form.querySelector<HTMLButtonElement>('[data-submit]')!;
