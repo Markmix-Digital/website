@@ -14,7 +14,7 @@ export const POST: APIRoute = async ({ request, redirect, url }) => {
   const token = String(form?.get('r') ?? '');
   const back = (q: string) => (inline ? json({ error: q }, 400) : redirect(`/pay?r=${encodeURIComponent(token)}${q}`, 303));
   if (rateLimited(request, 'pay', 10)) return back('&e=busy');
-  if (!paymentsEnabled()) return back('&e=off');
+  if (!(await paymentsEnabled())) return back('&e=off');
   const p = await paymentByToken(token);
   if (!p) return inline ? json({ error: 'missing' }, 404) : redirect('/pay', 303);
   if (p.status !== 'pending') return back('');

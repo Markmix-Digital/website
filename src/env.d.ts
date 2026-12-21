@@ -10,6 +10,8 @@ interface ImportMetaEnv {
   readonly TURNSTILE_SECRET_KEY?: string;
   readonly CRON_SECRET?: string;
   readonly PAYSTACK_SECRET_KEY?: string;
+  readonly PAYSTACK_TEST_SECRET_KEY?: string;
+  readonly PAYSTACK_LIVE_SECRET_KEY?: string;
   readonly ADMIN_ORIGINS?: string;
   readonly SITE_URL?: string;
 }

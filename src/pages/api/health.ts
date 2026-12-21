@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { publicClient, serviceClient } from '../../lib/supabase';
 import { corsJson, preflight } from '../../lib/api';
+import { paystackKeys, paymentsMode, paymentsEnabled } from '../../lib/paystack';
 
 export const prerender = false;
 
@@ -43,7 +44,11 @@ export const GET: APIRoute = async ({ request }) => {
     // Optional features (not errors when off)
     features: {
       emails: Boolean(import.meta.env.RESEND_API_KEY),
-      payments_paystack: Boolean(import.meta.env.PAYSTACK_SECRET_KEY),
+      payments_paystack: await paymentsEnabled(),
+      // Which Paystack keys are set in Vercel (yes/no only) and which one is in use.
+      paystack_test_key: Boolean(paystackKeys().test),
+      paystack_live_key: Boolean(paystackKeys().live),
+      paystack_mode: await paymentsMode(),
       scheduled_emails: Boolean(import.meta.env.CRON_SECRET),
       spam_check_turnstile: Boolean(import.meta.env.TURNSTILE_SECRET_KEY),
     },

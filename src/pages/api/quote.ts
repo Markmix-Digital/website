@@ -47,7 +47,7 @@ export const POST: APIRoute = async ({ request, site, url }) => {
 
   // "Pay the deposit now" (fixed-price packages only; the amount comes from the pricing settings, never the browser)
   let payUrl = '';
-  if (clean(body.pay_now) === 'yes' && paymentsEnabled() && instantPackages(pricing).some((p) => p.name === lead.project_type)) {
+  if (clean(body.pay_now) === 'yes' && (await paymentsEnabled()) && instantPackages(pricing).some((p) => p.name === lead.project_type)) {
     const made = await createDeposit(db, { pricing, packageName: lead.project_type, leadId: saved?.id ?? null, name: lead.name, email: lead.email });
     if ('payment' in made && made.payment) {
       const base = (site?.href ?? url.origin).replace(/\/$/, '');

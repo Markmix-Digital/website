@@ -27,7 +27,8 @@ It creates the Markmix tables (settings, projects, pages, leads, admins and the 
    | `PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | optional: same as lordbismark.me, after adding the Vercel address to that Turnstile widget's hostnames |
    | `PUBLIC_GITHUB_LOGIN` | optional: `onebismark` for "Continue with GitHub" |
    | `ADMIN_ORIGINS` | optional: sites allowed to run the dashboard from elsewhere. Default `https://ctrl.lordbismark.me,https://lordbismark.me` |
-   | `PAYSTACK_SECRET_KEY` | optional: turns on online payments (see **Payments** below) |
+   | `PAYSTACK_TEST_SECRET_KEY` | optional: Paystack test key `sk_test_…` (see **Payments** below) |
+   | `PAYSTACK_LIVE_SECRET_KEY` | optional: Paystack live key `sk_live_…`. Switch between them in the dashboard, no redeploy |
    | `CRON_SECRET` | optional: any random 32+ character string; turns on the daily reminders and weekly summary (see **Emails on a schedule**) |
 
    The email settings can also be changed later in **Dashboard → Email** (anything left blank there uses these Vercel values).
@@ -95,7 +96,7 @@ Each package also has a **scope line** (pages · rounds of changes · delivery t
 
 **Two ways clients pay a deposit:**
 
-1. **Straight away (fixed-price packages).** Tick *Let clients pay the deposit right after the contact form* on a package (Starter site is on by default) and keep *Pay now after the contact form* switched on. When someone picks that package (e.g. from its **Get started** button), the form shows “Pay the GH₵ … deposit now”. After sending, they see “check your inbox”, get the payment link by email, and are taken to the payment page. The lead is marked *Proposal sent*. Needs `PAYSTACK_SECRET_KEY`.
+1. **Straight away (fixed-price packages).** Tick *Let clients pay the deposit right after the contact form* on a package (Starter site is on by default) and keep *Pay now after the contact form* switched on. When someone picks that package (e.g. from its **Get started** button), the form shows “Pay the GH₵ … deposit now”. After sending, they see “check your inbox”, get the payment link by email, and are taken to the payment page. The lead is marked *Proposal sent*. Needs a Paystack key (see **Payments**).
 2. **After your quote (everything else).** Open the lead in **Leads**, check the package, press **Send deposit link**. The deposit (with any founding-client discount) is worked out from your prices, emailed to the client with the price breakdown, and noted on the lead. **Custom payment…** is there for any other amount.
 
 In **Payments → New payment request**, *Quick fill from your prices* fills in a deposit, balance, full price, instalment or month of a plan, already discounted. If you saved Pricing before these existed, your old (blank) prices stay: type the new ones, or press **Reset** on the Pricing page to load the suggested launch prices.
@@ -107,9 +108,14 @@ Every quote request records how the person first found the site (Google, Instagr
 ## Payments (Paystack)
 
 1. Create a [Paystack](https://dashboard.paystack.com) business account (Ghana: card + mobile money) and finish its business verification.
-2. **Settings → API Keys & Webhooks:** copy the **Secret key** into Vercel as `PAYSTACK_SECRET_KEY` (start with the `sk_test_…` key, switch to `sk_live_…` when ready) and redeploy.
-3. On the same page, set **Webhook URL** to `https://markmix-digital.vercel.app/api/paystack`.
-4. In the dashboard: **Payments → New payment request** (or **Request payment** on a lead). Send the link by email, WhatsApp or copy it. The client pays on Paystack's page; the request turns **Paid** and you both get an email. Paid in cash or by transfer? Use **Mark paid** and add a note.
+2. **Settings → API Keys & Webhooks:** add both secret keys to Vercel **once**, then redeploy:
+   - `PAYSTACK_TEST_SECRET_KEY` = the **Test Secret Key** (`sk_test_…`)
+   - `PAYSTACK_LIVE_SECRET_KEY` = the **Live Secret Key** (`sk_live_…`), once your business is verified
+3. On the same page, set **both** the Test and the Live **Webhook URL** to `https://markmix-digital.vercel.app/api/paystack`.
+4. **Dashboard → Payments → Paystack mode:** choose **Test** or **Live**. It takes effect within a minute, with no redeploy. Only you (super admin) can switch it. Test payments are labelled *Test* and never count in your totals. A payment started in one mode still confirms after you switch.
+
+   The keys stay only in Vercel: they're never stored in the database or sent to the browser. (The older single `PAYSTACK_SECRET_KEY` still works.)
+5. In the dashboard: **Payments → New payment request** (or **Request payment** on a lead). Send the link by email, WhatsApp or copy it. The client pays on Paystack's page; the request turns **Paid** and you both get an email. Paid in cash or by transfer? Use **Mark paid** and add a note.
 
 The amount and currency are checked with Paystack before anything is marked paid, and card details never touch this site.
 
@@ -118,7 +124,7 @@ The amount and currency are checked with Paystack before anything is marked paid
 The **Donate page** (`/donate`) lets anyone support Markmix projects (Markmix PDF Suite, MXPass, the free tools, or all of them) with mobile money, card or bank. Paystack's secure popup opens **on the page itself**, so nobody is sent away to another site.
 
 1. Run [`supabase/markmix.sql`](supabase/markmix.sql) again (it adds the donations table).
-2. It uses the same `PAYSTACK_SECRET_KEY` and the same webhook (`https://markmix-digital.vercel.app/api/paystack`) as Payments. Nothing else to set up, and **no public key is needed**: the server starts each payment and gives the popup a one-time code.
+2. It uses the same Paystack keys, the same Test/Live switch and the same webhook (`https://markmix-digital.vercel.app/api/paystack`) as Payments. Nothing else to set up, and **no public key is needed**: the server starts each payment and gives the popup a one-time code.
 3. **Dashboard → Donations → Donate page:** switch donations on or off, edit the text, the quick amounts, the smallest amount and the projects (each can have a target with a progress bar). The footer gets a **Donate** link while donations are on.
 4. **Dashboard → Donations:** totals per project, every donation (with the donor's message), a CSV download, and **Add a donation by hand** for cash or MoMo sent straight to you. **Copy donate link** gives a link that preselects a project, e.g. `/donate?project=markmix-pdf-suite`.
 

@@ -10,7 +10,7 @@
 --
 -- Who can do what:
 --   • Super admin = you (anyone in lordbismark.me's admins table, public.is_admin()).
---     Everything, including Site & footer, Colours, Email settings, Admins and the change log.
+--     Everything, including Site & footer, Colours, Email settings, Paystack test/live, Admins and the change log.
 --   • Markmix admins = people you add in Dashboard → Admins (public.mm_staff).
 --     All content (pages, services, work, prices, leads, media…), but not the core settings
 --     that could break the whole site. They can't see or touch anything on lordbismark.me.
@@ -31,7 +31,7 @@ create table if not exists public.mm_settings (
 );
 alter table public.mm_settings drop constraint if exists mm_settings_key_check;
 alter table public.mm_settings add constraint mm_settings_key_check
-  check (key in ('site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials', 'share', 'donate'));
+  check (key in ('site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials', 'share', 'donate', 'payments'));
 
 -- ── Portfolio / case studies ───────────────────────────────────────────────
 create table if not exists public.mm_projects (
@@ -134,6 +134,9 @@ create table if not exists public.mm_donations (
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
+-- Payments made with Paystack's test key are marked, so they never count in your real totals.
+alter table public.mm_payments add column if not exists test boolean not null default false;
+alter table public.mm_donations add column if not exists test boolean not null default false;
 create index if not exists mm_donations_created_idx on public.mm_donations (created_at desc);
 create index if not exists mm_donations_paid_idx on public.mm_donations (status, project);
 
@@ -174,7 +177,7 @@ as $$ select case when public.is_admin() then 'super' when public.mm_is_staff() 
 -- Core settings that only you can change (they could break the whole site).
 create or replace function public.mm_core_key(k text)
 returns boolean language sql immutable
-as $$ select k in ('site', 'theme', 'mail'); $$;
+as $$ select k in ('site', 'theme', 'mail', 'payments'); $$;
 
 revoke all on function public.mm_is_staff(), public.mm_can_edit(), public.mm_role() from public;
 grant execute on function public.mm_is_staff(), public.mm_can_edit(), public.mm_role() to anon, authenticated, service_role;

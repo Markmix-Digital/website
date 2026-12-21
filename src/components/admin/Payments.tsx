@@ -6,10 +6,11 @@ import type { Nav } from './AdminApp';
 import { defaults, type PricingSettings } from '../../content/defaults';
 import { merge } from '../../lib/content-merge';
 import { paymentPresets } from '../../lib/pricing';
+import { PaystackMode } from './PaystackMode';
 
 interface Payment {
   id: string; token: string; reference: string; lead_id: string | null; name: string; email: string; description: string;
-  amount_minor: number; currency: string; status: 'pending' | 'paid' | 'failed' | 'cancelled'; paid_at: string | null; channel: string; note: string; created_at: string;
+  amount_minor: number; currency: string; status: 'pending' | 'paid' | 'failed' | 'cancelled'; paid_at: string | null; channel: string; note: string; created_at: string; test?: boolean;
 }
 const money = (minor: number, currency = 'GHS') => `${currency === 'GHS' ? 'GH₵' : `${currency} `}${(minor / 100).toLocaleString('en-GH', { maximumFractionDigits: 2 })}`;
 const LABEL = { pending: 'Waiting', paid: 'Paid', failed: 'Failed', cancelled: 'Cancelled' } as const;
@@ -68,11 +69,12 @@ export function Payments({ nav, focusId }: { nav: Nav; focusId?: string }) {
     if (error) setMsg({ kind: 'error', text: friendlyError(error.message) }); else load();
   }
   const wa = (p: Payment) => `https://wa.me/?text=${encodeURIComponent(`Here's the secure link to pay ${money(p.amount_minor, p.currency)} for "${p.description}" (card or mobile money): ${link(p)}`)}`;
-  const totals = (rows ?? []).filter((p) => p.status === 'paid' && Date.now() - new Date(p.paid_at || p.created_at).getTime() < 30 * 864e5).reduce((a, p) => a + p.amount_minor, 0);
+  const totals = (rows ?? []).filter((p) => p.status === 'paid' && !p.test && Date.now() - new Date(p.paid_at || p.created_at).getTime() < 30 * 864e5).reduce((a, p) => a + p.amount_minor, 0);
 
   return (
     <>
-      <p class="adm-muted" style="margin-bottom: 1rem">Ask a client to pay online (card or mobile money, through Paystack). Each request gets a private link. You’re emailed when it’s paid. Needs <code>PAYSTACK_SECRET_KEY</code> in Vercel (see SETUP.md).</p>
+      <p class="adm-muted" style="margin-bottom: 1rem">Ask a client to pay online (card or mobile money, through Paystack). Each request gets a private link. You’re emailed when it’s paid. Payment links open Paystack’s popup on your own site.</p>
+      <PaystackMode />
       {msg && <p class={`adm-msg ${msg.kind}`}>{msg.text}</p>}
       <div class="adm-tiles">
         <div class="adm-tile"><span class="adm-tile-n">{money(totals)}</span><span class="adm-tile-l">Received in the last 30 days</span></div>
@@ -107,7 +109,7 @@ export function Payments({ nav, focusId }: { nav: Nav; focusId?: string }) {
           {rows.map((p) => (
             <div class="adm-card adm-row" key={p.id}>
               <div class="adm-grow">
-                <strong>{money(p.amount_minor, p.currency)}</strong> · {p.description} <span class={`adm-pill st-${p.status === 'paid' ? 'won' : p.status === 'pending' ? 'new' : 'lost'}`}>{LABEL[p.status]}</span>
+                <strong>{money(p.amount_minor, p.currency)}</strong> · {p.description} <span class={`adm-pill st-${p.status === 'paid' ? 'won' : p.status === 'pending' ? 'new' : 'lost'}`}>{LABEL[p.status]}</span>{p.test && <span class="adm-pill st-new">Test</span>}
                 <div class="adm-muted adm-small">{p.name || p.email} · {p.reference} · made {fmtDate(p.created_at)}{p.paid_at && ` · paid ${fmtDate(p.paid_at)}${p.channel ? ` (${p.channel.replace('_', ' ')})` : ''}`}{p.note && ` · ${p.note}`}</div>
               </div>
               <div class="adm-row-actions">

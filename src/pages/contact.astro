@@ -15,7 +15,7 @@ const show = new Set(shownSections(contact.page, defaults.contact.page));
 const wa = show.has('whatsapp') && site.whatsapp ? waUrl(site.whatsapp) : '';
 // "Pay the deposit now" for fixed-price packages (Website → Pricing); shown when one of them is picked.
 const offers = { ...defaults.pricing.offers, ...(content.pricing.offers ?? {}) };
-const instant = paymentsEnabled() ? instantPackages(content.pricing).map((x) => ({
+const instant = (await paymentsEnabled()) ? instantPackages(content.pricing).map((x) => ({
   name: x.name, label: offers.instant.label.replace('{amount}', `${content.pricing.currency} ${fmt(x.q!.amount)}`),
 })) : [];
 ---

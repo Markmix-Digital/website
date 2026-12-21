@@ -13,7 +13,7 @@ const content = await getContent();
 const { donate } = content;
 const info = pageInfo(content, donate.page, donate.title, donate.metaDescription || donate.intro);
 const show = new Set(shownSections(donate.page, defaults.donate.page));
-const on = donationsOn(donate);
+const on = await donationsOn(donate);
 const projects = visibleProjects(donate);
 const wanted = Astro.url.searchParams.get('project') ?? '';
 const selected = projects.find((p) => p.slug === wanted)?.slug ?? projects[0]?.slug ?? '';

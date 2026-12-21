@@ -169,6 +169,16 @@ await as('authenticated', ADMIN, async () => {
   await db.query(`insert into mm_settings (key, value) values ('donate', '{"enabled":true}') on conflict (key) do update set value = excluded.value`);
   assert.ok((await db.query(`select 1 from mm_audit where table_name = 'mm_donations'`)).rows.length >= 2, 'donations are logged');
 }, { email: 'me@example.com' });
+await as('authenticated', ADMIN, () => db.query(`update mm_staff set active = true where user_id = $1`, [EDITOR]));
+await as('authenticated', EDITOR, async () => {
+  assert.equal((await db.query(`select public.mm_role() as r`)).rows[0].r, 'admin');
+  await db.query(`insert into mm_settings (key, value) values ('donate', '{"enabled":true}') on conflict (key) do update set value = excluded.value`);
+  assert.ok(await fails(db.query(`insert into mm_settings (key, value) values ('payments', '{"mode":"live"}') on conflict (key) do update set value = excluded.value`)), 'admins cannot switch Paystack to live');
+}, { aal: 'aal2' });
+await as('authenticated', ADMIN, async () => {
+  await db.query(`insert into mm_settings (key, value) values ('payments', '{"mode":"live"}') on conflict (key) do update set value = excluded.value`);
+  assert.equal((await db.query(`select test from mm_donations limit 1`)).rows[0].test, false, 'donations are real money unless marked test');
+}, { email: 'me@example.com' });
 ok('donations: saved by the server, seen and changed only by you and your admins; every change is logged');
 
 const t = (await db.query(`select updated_at > created_at as touched from mm_leads where email = 'ama@example.com'`)).rows[0];

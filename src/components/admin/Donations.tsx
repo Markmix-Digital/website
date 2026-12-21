@@ -3,10 +3,11 @@ import { db, fmtDate, friendlyError } from './db';
 import { siteUrl } from './hosts';
 import { defaults, type DonateSettings } from '../../content/defaults';
 import { merge } from '../../lib/content-merge';
+import { PaystackMode } from './PaystackMode';
 
 interface Donation {
   id: string; reference: string; project: string; name: string; email: string; message: string; anonymous: boolean;
-  amount_minor: number; currency: string; status: 'pending' | 'paid' | 'failed' | 'abandoned'; paid_at: string | null; channel: string; note: string; created_at: string;
+  amount_minor: number; currency: string; status: 'pending' | 'paid' | 'failed' | 'abandoned'; paid_at: string | null; channel: string; note: string; created_at: string; test: boolean;
 }
 const money = (minor: number) => `GH₵${(minor / 100).toLocaleString('en-GH', { maximumFractionDigits: 2 })}`;
 const LABEL = { pending: 'Not completed', paid: 'Paid', failed: 'Failed', abandoned: 'Abandoned' } as const;
@@ -32,7 +33,8 @@ export function Donations() {
   }, []);
 
   const name = (slug: string) => settings.projects.find((p) => p.slug === slug)?.name || slug;
-  const paid = (rows ?? []).filter((d) => d.status === 'paid');
+  // Real money only: test-mode donations never count in the totals.
+  const paid = (rows ?? []).filter((d) => d.status === 'paid' && !d.test);
   const totals = useMemo(() => {
     const by: Record<string, { sum: number; n: number }> = {};
     for (const d of paid) { by[d.project] ??= { sum: 0, n: 0 }; by[d.project].sum += d.amount_minor; by[d.project].n++; }
@@ -73,6 +75,7 @@ export function Donations() {
   return (
     <>
       <p class="adm-muted" style="margin-bottom: 1rem">Donations from your <a href={siteUrl('/donate')} target="_blank" rel="noopener">Donate page</a>. People pay with mobile money or card in Paystack’s popup without leaving the page. Each donation is checked with Paystack before it counts, and you get an email for each one. Change the page in the <strong>Donate page</strong> tab.</p>
+      <PaystackMode />
       {!settings.enabled && <p class="adm-msg error">Donations are switched off. Turn them on in the Donate page tab.</p>}
       {msg && <p class={`adm-msg ${msg.kind}`}>{msg.text}</p>}
       <div class="adm-tiles">
@@ -135,7 +138,7 @@ export function Donations() {
           {shown.map((d) => (
             <div class="adm-card adm-row" key={d.id}>
               <div class="adm-grow">
-                <strong>{money(d.amount_minor)}</strong> · {name(d.project)} <span class={`adm-pill st-${d.status === 'paid' ? 'won' : d.status === 'pending' ? 'new' : 'lost'}`}>{LABEL[d.status]}</span>
+                <strong>{money(d.amount_minor)}</strong> · {name(d.project)} <span class={`adm-pill st-${d.status === 'paid' ? 'won' : d.status === 'pending' ? 'new' : 'lost'}`}>{LABEL[d.status]}</span>{d.test && <span class="adm-pill st-new">Test</span>}
                 <div class="adm-muted adm-small">{d.name || 'No name'}{d.anonymous && ' (anonymous)'}{d.email && ` · ${d.email}`} · {fmtDate(d.paid_at || d.created_at)}{d.channel && ` · ${d.channel.replace('_', ' ')}`} · {d.reference}{d.note && ` · ${d.note}`}</div>
                 {d.message && <div class="adm-small">“{d.message}”</div>}
               </div>
