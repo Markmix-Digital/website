@@ -588,7 +588,7 @@ export const defaults: SiteContent = {
     note: 'No sign-up, no ads, nothing uploaded. Need a tool like this for your business? We can build it.',
     noteButton: { label: 'Talk to us', href: '/contact?type=Web%20app%20%2F%20tool' },
     items: [
-      { name: 'Markmix PDF Suite', href: 'https://markmixpdf.vercel.app', text: '34 free PDF, image and document tools: merge, compress, convert, sign, scan and more. Works offline, and your files never leave your device.', icon: '📄', tag: 'Documents' },
+      { name: 'Markmix PDF Suite', href: 'https://markmixpdf.vercel.app', text: '35 free PDF, image and document tools: merge, compress, convert, sign, scan and more. Apps for Windows, Mac, Linux and Android. Your files never leave your device.', icon: '📄', tag: 'Documents' },
       { name: 'MXPass', href: '/tools/mxpass', text: 'A private, offline password manager. Works with KeePass files and keeps everything on your device.', icon: '🔐', tag: 'Security' },
       { name: 'QR Code Generator', href: '/tools/qr-code-generator', text: 'Clean QR codes for links, text, email and phone numbers. Download as PNG.', icon: '▦', tag: 'Create' },
       { name: 'File Converter', href: '/tools/file-converter', text: 'Convert images to PNG, JPG, WebP or AVIF, resize them and shrink file sizes.', icon: '⇄', tag: 'Images' },
@@ -601,7 +601,7 @@ export const defaults: SiteContent = {
   pdfsuite_tools: {
     featured: PDF_SUITE_FEATURED.map((slug) => ({ slug })),
     categories: PDF_SUITE_CATEGORIES.map(([id, name]) => ({ id, name, show: true })),
-    tools: PDF_SUITE_TOOLS.map((t) => ({ ...t, show: true, available: true, badge: '', note: '' })),
+    tools: PDF_SUITE_TOOLS.map((t) => ({ ...t, show: true, available: true, badge: t.slug === 'compress-files' ? 'New' : '', note: '' })),
   },
   pdfsuite: {
     hero: {
@@ -638,7 +638,7 @@ export const defaults: SiteContent = {
     minAmount: '5',
     projects: [
       { slug: 'general', name: 'All Markmix projects', text: 'Not sure? We share it where it helps most: hosting, new tools and updates.', image: '', href: '', goal: '', show: true },
-      { slug: 'markmix-pdf-suite', name: 'Markmix PDF Suite', text: '34 free PDF, image and document tools that run in your browser. Your files never leave your device.', image: '', href: 'https://markmixpdf.vercel.app', goal: '', show: true },
+      { slug: 'markmix-pdf-suite', name: 'Markmix PDF Suite', text: '35 free PDF, image and document tools, on the web and as apps for Windows, Mac, Linux and Android. Your files never leave your device.', image: '', href: 'https://markmixpdf.vercel.app', goal: '', show: true },
       { slug: 'mxpass', name: 'MXPass', text: 'A free, private password manager that works offline and with KeePass files.', image: '', href: '/tools/mxpass', goal: '', show: true },
       { slug: 'free-tools', name: 'Free browser tools', text: 'QR code generator, file converter, ZIP tools and more, free and private.', image: '', href: '/tools', goal: '', show: true },
     ],

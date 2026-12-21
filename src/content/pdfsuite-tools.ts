@@ -6,6 +6,7 @@ export const PDF_SUITE_TOOLS: { slug: string; name: string; category: string; sh
   { slug: 'split-pdf', name: 'Split PDF', category: 'organize', short: 'Split by ranges, extract pages or remove pages.' },
   { slug: 'organize-pdf', name: 'Organize PDF', category: 'organize', short: 'Reorder, rotate, delete and add pages visually.' },
   { slug: 'compare-pdf', name: 'Compare PDF', category: 'organize', short: 'See text differences between two PDF versions.' },
+  { slug: 'compress-files', name: 'Compress Files', category: 'optimize', short: 'Shrink photos, PDFs, Office files, videos, music and more, at the same quality.' },
   { slug: 'compress-pdf', name: 'Compress PDF', category: 'optimize', short: 'Make PDFs smaller for email and WhatsApp.' },
   { slug: 'repair-pdf', name: 'Repair PDF', category: 'optimize', short: 'Fix damaged or corrupt PDF files.' },
   { slug: 'grayscale-pdf', name: 'Grayscale PDF', category: 'optimize', short: 'Turn colour PDFs black & white to save ink.' },
