@@ -215,6 +215,10 @@ export interface WorkPageSettings { page: PageControl; title: string; intro: str
 export interface CaseStudySettings { page: PageControl; backLabel: string; moreTitle: string; moreLink: string; defaultLinkLabel: string; factClient: string; factType: string; factYear: string }
 export interface NotFoundSettings { kicker: string; title: string; text: string; primary: Link; secondary: Link }
 export interface Tool { name: string; href: string; text: string; icon: string; tag: string }
+/** Paystack test or live mode (Dashboard → Payments). Only you (super admin) can change it. */
+export interface PaymentsSettings {
+  mode: '' | 'test' | 'live';
+}
 /** One project people can donate to (Dashboard → Donations → Donate page). */
 export interface DonateProject {
   /** Short id used in links: /donate?project=<slug>. Don't change it after people have donated. */
@@ -281,12 +285,13 @@ export interface SiteContent {
   case_study: CaseStudySettings;
   tools: ToolsSettings;
   donate: DonateSettings;
+  payments: PaymentsSettings;
   notfound: NotFoundSettings;
   testimonials: TestimonialsSettings;
   share: ShareSettings;
 }
 export type SettingsKey = keyof SiteContent;
-export const SETTINGS_KEYS: SettingsKey[] = ['site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials', 'share', 'donate'];
+export const SETTINGS_KEYS: SettingsKey[] = ['site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials', 'share', 'donate', 'payments'];
 /** Only the super admin can change these (they could break the whole site). Must match mm_core_key() in markmix.sql. */
 export const CORE_KEYS: SettingsKey[] = ['site', 'theme', 'mail'];
 
@@ -569,6 +574,7 @@ export const defaults: SiteContent = {
       { name: 'Age Calculator', href: '/tools/age-calculator', text: 'Your exact age in years, months and days, and your next birthday.', icon: '⏳', tag: 'Everyday' },
     ],
   },
+  payments: { mode: '' },
   donate: {
     page: page('Support Markmix', ['projects', 'totals', 'wall', 'ways']),
     enabled: true,

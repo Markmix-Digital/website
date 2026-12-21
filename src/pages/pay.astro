@@ -8,6 +8,7 @@ import { paymentByToken, confirm, paymentsEnabled, money } from '../lib/paystack
 export const prerender = false;
 
 const content = await getContent();
+const payOn = await paymentsEnabled();
 const token = Astro.url.searchParams.get('r') ?? '';
 const reference = Astro.url.searchParams.get('reference') || Astro.url.searchParams.get('trxref') || '';
 const error = Astro.url.searchParams.get('e') ?? '';
@@ -43,7 +44,7 @@ const errors: Record<string, string> = {
           {p.status === 'paid' && p.paid_at && <div><dt>Paid on</dt><dd>{new Date(p.paid_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}{p.channel && ` · ${p.channel.replace('_', ' ')}`}</dd></div>}
         </dl>
         {error && errors[error] && p.status === 'pending' && <p class="err" role="alert">{errors[error]}</p>}
-        {p.status === 'pending' && (paymentsEnabled() ? (
+        {p.status === 'pending' && (payOn ? (
           <form method="post" action="/api/pay/start" data-pay data-token={p.token}>
             <input type="hidden" name="r" value={p.token} />
             <button class="btn btn-primary big" type="submit">Pay {money(p.amount_minor, p.currency)}</button>

@@ -334,7 +334,7 @@ export const testimonialsSchema: Field[] = [
 
 export const donateSchema: Field[] = [
   pageGroup(PAGE_SECTIONS.donate),
-  { k: 'enabled', label: 'Accept donations', type: 'bool', help: 'Off = the Donate page says donations are paused and the footer link disappears. Needs PAYSTACK_SECRET_KEY in Vercel.' },
+  { k: 'enabled', label: 'Accept donations', type: 'bool', help: 'Off = the Donate page says donations are paused and the footer link disappears. Needs a Paystack key in Vercel; switch test/live in Payments.' },
   { k: 'footerLink', label: 'Show a “Donate” link in the footer', type: 'bool' },
   { k: 'title', label: 'Heading', type: 'text' },
   { k: 'intro', label: 'Intro', type: 'textarea', rows: 3 },

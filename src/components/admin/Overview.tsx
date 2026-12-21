@@ -147,7 +147,7 @@ function LaunchChecklist({ nav }: { nav: Nav }) {
         { done: (projects.count ?? 0) >= 3, label: `3 projects on the site (${projects.count ?? 0} now)`, hint: 'Work → “Add ready-written projects”, check them, then show them.', go: () => nav.go('work') },
         { done: quotes.length >= 1, label: 'At least one testimonial', hint: 'Ask your first (founding) client; tick “client said yes”.', go: () => nav.go('testimonials') },
         { done: !!v.pricing, label: 'Prices checked', hint: 'Review packages, discount and deposit, then save.', go: () => nav.go('pricing') },
-        { done: !!f.payments_paystack, label: 'Paystack payments', hint: 'Add PAYSTACK_SECRET_KEY in Vercel (SETUP.md).', go: () => nav.go('payments') },
+        { done: !!f.payments_paystack, label: 'Paystack payments', hint: 'Add PAYSTACK_TEST_SECRET_KEY and PAYSTACK_LIVE_SECRET_KEY in Vercel (SETUP.md).', go: () => nav.go('payments') },
         { done: !!f.scheduled_emails, label: 'Daily and weekly emails', hint: 'Add CRON_SECRET in Vercel and GitHub (SETUP.md).', go: () => nav.go('mail') },
         { done: !!site.googleVerification, label: 'Google Search Console', hint: 'Paste the verification code in Site & footer.', go: () => nav.go('site') },
         { done: !!site.googleBusinessUrl, label: 'Google Business Profile', hint: 'Optional: an online business with no address.', go: () => nav.go('site'), optional: true },

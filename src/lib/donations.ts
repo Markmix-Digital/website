@@ -1,8 +1,8 @@
 // Donations to Markmix projects. The visitor stays on /donate the whole time: the server starts the
 // payment with Paystack and the Paystack popup opens over the page. Every payment is checked with
-// Paystack (amount and currency) before it counts. Needs PAYSTACK_SECRET_KEY in Vercel.
+// Paystack (amount and currency) before it counts. Needs a Paystack key in Vercel (see SETUP.md).
 import { serviceClient } from './supabase';
-import { paystackCall, paymentsEnabled, money } from './paystack';
+import { paystackCall, paymentsEnabled, verifyTx, money } from './paystack';
 import { mailConfig, sendTo, dashboardLink, siteBase, isEmail, clean } from './api';
 import { getContent } from './content';
 import type { DonateProject, DonateSettings } from '../content/defaults';
@@ -10,20 +10,20 @@ import type { DonateProject, DonateSettings } from '../content/defaults';
 export interface Donation {
   id: string; reference: string; project: string; name: string; email: string; message: string; anonymous: boolean;
   amount_minor: number; currency: string; status: 'pending' | 'paid' | 'failed' | 'abandoned';
-  paid_at: string | null; channel: string; paystack_id: string; note: string; created_at: string;
+  paid_at: string | null; channel: string; paystack_id: string; note: string; created_at: string; test: boolean;
 }
 
 const MAX_GHS = 100_000;
 export const visibleProjects = (d: DonateSettings) => d.projects.filter((p) => p.show && p.slug && p.name);
 export const projectName = (d: DonateSettings, slug: string) => d.projects.find((p) => p.slug === slug)?.name || 'Markmix projects';
-export const donationsOn = (d: DonateSettings) => d.enabled && paymentsEnabled() && visibleProjects(d).length > 0;
+export const donationsOn = async (d: DonateSettings) => d.enabled && visibleProjects(d).length > 0 && (await paymentsEnabled());
 
 export class DonateError extends Error {}
 
 /** Save a pending donation and ask Paystack for a checkout. Returns what the popup needs. */
 export async function startDonation(input: Record<string, unknown>) {
   const { donate } = await getContent();
-  if (!donationsOn(donate)) throw new DonateError('Donations aren’t switched on right now.');
+  if (!(await donationsOn(donate))) throw new DonateError('Donations aren’t switched on right now.');
   const projects = visibleProjects(donate);
   const project = projects.find((p) => p.slug === clean(input.project, 80)) ?? projects[0];
   const amount = Math.round(Number(String(input.amount ?? '').replace(/[^0-9.]/g, '')) * 100);
@@ -65,14 +65,14 @@ export async function startDonation(input: Record<string, unknown>) {
  * and send the thank-you and notification emails. Used by the popup and by the webhook.
  */
 export async function confirmDonation(reference: string): Promise<Donation | null> {
-  if (!paymentsEnabled() || !/^MMD-[A-Z0-9]{6,40}$/.test(reference)) return null;
+  if (!/^MMD-[A-Z0-9]{6,40}$/.test(reference)) return null;
   const db = serviceClient();
   if (!db) return null;
   const { data: d } = await db.from('mm_donations').select('*').eq('reference', reference).maybeSingle();
   if (!d) return null;
   const donation = d as Donation;
   if (donation.status === 'paid') return donation;
-  const tx = await paystackCall(`/transaction/verify/${encodeURIComponent(reference)}`);
+  const tx = await verifyTx(reference);
   const right = tx.status === 'success'
     && Number(tx.amount) === Number(donation.amount_minor)
     && String(tx.currency).toUpperCase() === donation.currency.toUpperCase()
@@ -83,7 +83,7 @@ export async function confirmDonation(reference: string): Promise<Donation | nul
   }
   // Only the first confirmation changes it (and sends emails): popup and webhook can both arrive.
   const { data: updated } = await db.from('mm_donations')
-    .update({ status: 'paid', paid_at: tx.paid_at || new Date().toISOString(), channel: String(tx.channel || ''), paystack_id: String(tx.id || '') })
+    .update({ status: 'paid', paid_at: tx.paid_at || new Date().toISOString(), channel: String(tx.channel || ''), paystack_id: String(tx.id || ''), test: !!tx.test })
     .eq('id', donation.id).eq('status', 'pending').select('*').maybeSingle();
   if (updated) await thankYouEmails(updated as Donation).catch((e) => console.error('[donation email]', e));
   return (updated as Donation) ?? { ...donation, status: 'paid' };
@@ -97,7 +97,7 @@ async function thankYouEmails(d: Donation) {
   await Promise.allSettled([
     sendTo({
       to: mail.notify,
-      subject: `New donation: ${money(d.amount_minor, d.currency)} for ${project}`,
+      subject: `${d.test ? '[TEST] ' : ''}New donation: ${money(d.amount_minor, d.currency)} for ${project}`,
       text: `${d.name || 'Someone'}${d.anonymous ? ' (asked to stay anonymous)' : ''} gave ${money(d.amount_minor, d.currency)} to ${project} (${d.channel.replace('_', ' ') || 'Paystack'}).\n${d.message ? `\nTheir message: “${d.message}”\n` : ''}\nReference: ${d.reference}\nEmail: ${d.email}\n\nAll donations: ${dashboardLink('/donations')}`,
     }),
     sendTo({
@@ -121,7 +121,7 @@ export async function donateStats(): Promise<DonateStats> {
   const db = serviceClient();
   if (!db) return out;
   const { data } = await db.from('mm_donations').select('project, name, message, anonymous, amount_minor, paid_at')
-    .eq('status', 'paid').order('paid_at', { ascending: false }).limit(2000);
+    .eq('status', 'paid').eq('test', false).order('paid_at', { ascending: false }).limit(2000);
   for (const d of data ?? []) {
     out.raised[d.project] = (out.raised[d.project] ?? 0) + Number(d.amount_minor);
     out.supporters[d.project] = (out.supporters[d.project] ?? 0) + 1;
