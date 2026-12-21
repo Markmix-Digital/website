@@ -40,11 +40,12 @@ const Payments = lazy<{ nav: Nav; focusId?: string }>(() => import('./Payments')
 const Donations = lazy(() => import('./Donations').then((m) => m.Donations));
 type SettingsProps = { settingsKey: string; schemaName: string; intro?: string; viewHref?: string };
 const Settings = lazy<SettingsProps>(() => import('./SettingsSection').then((m) => m.SettingsSection));
+const PdfSuiteTools = lazy(() => import('./PdfSuiteTools').then((m) => m.PdfSuiteTools));
 const Visitors = lazy(() => import('./Visitors').then((m) => m.Visitors));
 const Seo = lazy<{ nav: Nav }>(() => import('./Seo').then((m) => m.Seo));
 const SharePreviews = lazy(() => import('./SharePreviews').then((m) => m.SharePreviews));
 
-export type Section = 'overview' | 'leads' | 'payments' | 'donations' | 'visitors' | 'seo' | 'share' | 'testimonials' | 'home' | 'services' | 'work' | 'pricing' | 'process' | 'about' | 'faq' | 'contact' | 'tools' | 'pages' | 'notfound' | 'site' | 'theme' | 'mail' | 'media' | 'admins' | 'log' | 'account';
+export type Section = 'overview' | 'leads' | 'payments' | 'donations' | 'visitors' | 'seo' | 'share' | 'testimonials' | 'home' | 'services' | 'work' | 'pricing' | 'process' | 'about' | 'faq' | 'contact' | 'tools' | 'pdfsuite' | 'pages' | 'notfound' | 'site' | 'theme' | 'mail' | 'media' | 'admins' | 'log' | 'account';
 export type Role = 'super' | 'admin';
 /** editId opens one item: a project id, a page slug or a lead id. */
 export interface Nav { go: (s: Section, opts?: { editPostId?: string; editId?: string }) => void; refreshCounts: () => void }
@@ -69,6 +70,7 @@ const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'notfound', label: 'Not-found page', group: 'Website' },
   { id: 'seo', label: 'SEO checker', group: 'Website' },
   { id: 'share', label: 'Share previews', group: 'Website' },
+  { id: 'pdfsuite', label: 'PDF Suite', group: 'Products' },
   { id: 'media', label: 'Media library', group: 'Settings' },
   { id: 'site', label: 'Site & footer', group: 'Settings' },
   { id: 'theme', label: 'Colours', group: 'Settings' },
@@ -289,6 +291,10 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
           {section === 'faq' && <Settings key="faq" settingsKey="faq" schemaName="faqSchema" viewHref="/pricing" intro="Questions and answers (homepage and pricing page)." />}
           {section === 'contact' && <Settings key="contact" settingsKey="contact" schemaName="contactSchema" viewHref="/contact" intro="The quote form: choices, thank-you message and the automatic reply email." />}
           {section === 'tools' && <Settings key="tools" settingsKey="tools" schemaName="toolsSchema" viewHref="/tools" intro="The free tools page: which tools show, in what order, and what they say." />}
+          {section === 'pdfsuite' && <SubTabs tabs={[
+            ['Landing page', <Settings key="pdfsuite" settingsKey="pdfsuite" schemaName="pdfSuiteSchema" viewHref="https://markmixpdf.vercel.app" intro="Markmix PDF Suite's front page: headline, search hint, announcement bar and the Donate button and card. Changes show on the suite within about a minute, and on people's next visit." />],
+            ['Tools', <PdfSuiteTools />],
+          ]} />}
           {section === 'pages' && <Pages editId={editPostId} />}
           {section === 'testimonials' && <Settings key="testimonials" settingsKey="testimonials" schemaName="testimonialsSchema" viewHref="/" intro="Real quotes from happy clients. They show on the homepage (and on the project you link), only after you tick that the client agreed." />}
           {section === 'payments' && <Payments nav={nav} focusId={editPostId} />}

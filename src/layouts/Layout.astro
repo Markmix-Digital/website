@@ -209,7 +209,7 @@ const speculation = {
       </>
     )}
     <a class="skip-link" href="#main">Skip to content</a>
-    {!bare && <Nav site={site} />}
+    {!bare && <Nav site={site} donate={content.donate?.enabled && content.donate?.headerButton !== false} />}
     <main id="main">
       <slot />
     </main>

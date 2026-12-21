@@ -31,7 +31,7 @@ create table if not exists public.mm_settings (
 );
 alter table public.mm_settings drop constraint if exists mm_settings_key_check;
 alter table public.mm_settings add constraint mm_settings_key_check
-  check (key in ('site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials', 'share', 'donate', 'payments'));
+  check (key in ('site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials', 'share', 'donate', 'payments', 'pdfsuite', 'pdfsuite_tools'));
 
 -- ── Portfolio / case studies ───────────────────────────────────────────────
 create table if not exists public.mm_projects (

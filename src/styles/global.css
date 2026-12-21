@@ -224,3 +224,13 @@ p { text-wrap: pretty; }
 @media (max-width: 640px) { .wa-float { width: 3.25rem; padding: 0; justify-content: center; } .wa-float span { display: none; } }
 html.menu-open .wa-float { display: none; }
 @media print { .wa-float { display: none; } }
+
+/* Donate button in the header (Dashboard → Donations → Donate page → "Donate button in the header"). */
+.nav-donate { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.4rem; padding: .45rem .9rem; border-radius: 999px; background: #E5484D; color: #fff !important; font-size: .88rem; font-weight: 600; text-decoration: none; flex: none; transition: background .15s, transform .15s; }
+.nav-donate:hover { background: #CC3A3F; transform: translateY(-1px); }
+.nav-donate svg { flex: none; }
+@media (min-width: 861px) { .nav-links .nav-donate-li { display: none; } }
+@media (max-width: 860px) { .nav-links .nav-donate-li a { color: #E5484D; } }
+@media (max-width: 380px) { .nav-donate { padding: .45rem .7rem; } .nav-donate span { display: none; } }
+.donate-band { margin-top: 1.5rem; border-color: color-mix(in srgb, #E5484D 35%, transparent); }
+.donate-band .nav-donate { min-height: 2.9rem; padding: .7rem 1.4rem; font-size: 1rem; }

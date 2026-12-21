@@ -336,6 +336,7 @@ export const donateSchema: Field[] = [
   pageGroup(PAGE_SECTIONS.donate),
   { k: 'enabled', label: 'Accept donations', type: 'bool', help: 'Off = the Donate page says donations are paused and the footer link disappears. Needs a Paystack key in Vercel; switch test/live in Payments.' },
   { k: 'footerLink', label: 'Show a “Donate” link in the footer', type: 'bool' },
+  { k: 'headerButton', label: 'Show a red “Donate” button in the header (every page)', type: 'bool' },
   { k: 'title', label: 'Heading', type: 'text' },
   { k: 'intro', label: 'Intro', type: 'textarea', rows: 3 },
   { k: 'amounts', label: 'Quick amounts (GH₵)', type: 'strings', help: 'One per line, e.g. 10, 20, 50. The third one is picked at the start. Visitors can also type their own amount.' },
@@ -359,4 +360,40 @@ export const donateSchema: Field[] = [
     { k: 'ways', label: 'Other ways to help (one per line)', type: 'strings' },
   ] },
   { k: 'metaDescription', label: 'Description in Google', type: 'textarea', rows: 2 },
+];
+
+/** Markmix PDF Suite's landing page (markmixpdf.vercel.app). The tools themselves are on the "Tools" tab. */
+export const pdfSuiteSchema: Field[] = [
+  { k: 'hero', label: 'Top of the page', type: 'group', open: true, fields: [
+    { k: 'title', label: 'Headline', type: 'text' },
+    { k: 'accent', label: 'Headline ending (in colour)', type: 'text', help: 'Blank hides it.' },
+    { k: 'text', label: 'Text under the headline', type: 'textarea', rows: 3, help: 'Write {count} for the number of tools shown, e.g. “{count} tools…”.' },
+    { k: 'searchPlaceholder', label: 'Hint inside the search box', type: 'text' },
+  ] },
+  { k: 'trust', label: 'Ticks under the search box', type: 'strings', help: 'Short promises, e.g. “No sign-up”. Remove them all to hide the row.' },
+  { k: 'announcement', label: 'Announcement bar (top of every page)', type: 'group', open: true, fields: [
+    { k: 'show', label: 'Show the announcement bar', type: 'bool' },
+    { k: 'text', label: 'Message', type: 'text', placeholder: 'New: Passport & ID Photo maker is here!' },
+    { k: 'linkLabel', label: 'Link text (optional)', type: 'text', placeholder: 'Try it' },
+    { k: 'href', label: 'Link (a tool like /passport-id-photo, or https://…)', type: 'url' },
+    { k: 'tone', label: 'Colour', type: 'select', options: [['info', 'Brand colour'], ['promo', 'Red to purple (promotion)'], ['warning', 'Amber (warning)']] },
+  ] },
+  { k: 'support', label: 'Donate button & card', type: 'group', open: true, help: 'The red Donate button in the header, the card at the bottom of the tools list and the small card after a file is ready.', fields: [
+    { k: 'show', label: 'Show donation asks', type: 'bool' },
+    { k: 'inHeader', label: 'Donate button in the header (every page)', type: 'bool' },
+    { k: 'onResults', label: 'Small donate card after each finished file', type: 'bool' },
+    { k: 'button', label: 'Button text', type: 'text' },
+    { k: 'title', label: 'Card heading', type: 'text' },
+    { k: 'text', label: 'Card text', type: 'textarea', rows: 2 },
+    { k: 'href', label: 'Where the button goes', type: 'url', help: 'Your Donate page, opened straight on the PDF Suite project.' },
+  ] },
+  { k: 'sectionTitles', label: 'Section headings', type: 'group', flat: true, fields: [
+    { k: 'featuredTitle', label: 'Featured row heading', type: 'text' },
+    { k: 'featuredBadge', label: 'Badge on featured tools (blank hides it)', type: 'text' },
+    { k: 'allToolsTitle', label: 'All-tools heading', type: 'text' },
+  ] },
+  { k: 'seo', label: 'Google & sharing', type: 'group', fields: [
+    { k: 'title', label: 'Title in Google and browser tabs', type: 'text' },
+    { k: 'description', label: 'Description in Google', type: 'textarea', rows: 2, help: '{count} works here too.' },
+  ] },
 ];

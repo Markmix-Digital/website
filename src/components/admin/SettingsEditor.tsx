@@ -18,7 +18,7 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { setti
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   // Where this section shows on the site (emails have no page to preview).
-  const previewPath = settingsKey === 'mail' ? null : viewHref && viewHref.startsWith('/') ? viewHref : '/';
+  const previewPath = settingsKey === 'mail' || (viewHref && !viewHref.startsWith('/')) ? null : viewHref && viewHref.startsWith('/') ? viewHref : '/';
   const [live, setLive] = useState(false);
 
   useEffect(() => {

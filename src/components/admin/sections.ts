@@ -1,6 +1,6 @@
 /** Every dashboard section; each has its own address, e.g. /dashboard/leads (or ctrl.lordbismark.me/md/leads). */
 export const SECTION_IDS = [
-  'overview', 'leads', 'payments', 'donations', 'visitors', 'home', 'services', 'work', 'testimonials', 'pricing', 'process', 'about', 'faq', 'contact', 'tools', 'pages', 'notfound', 'seo', 'share',
+  'overview', 'leads', 'payments', 'donations', 'visitors', 'home', 'services', 'work', 'testimonials', 'pricing', 'process', 'about', 'faq', 'contact', 'tools', 'pdfsuite', 'pages', 'notfound', 'seo', 'share',
   'site', 'theme', 'mail', 'media', 'admins', 'log', 'account',
 ] as const;
 

@@ -60,6 +60,12 @@ const jsonLd = {
         {tools.noteButton?.label && <a class="btn btn-primary" href={tools.noteButton.href}>{tools.noteButton.label}</a>}
       </div>
     )}
+    {content.donate?.enabled && (
+      <div class="note-band donate-band">
+        <p><strong>Every tool here is free: no ads, no sign-up, no limits.</strong> If they help you, a small donation keeps them that way.</p>
+        <a class="btn btn-primary nav-donate" href="/donate">♥ Donate</a>
+      </div>
+    )}
   </section>
   <script is:inline define:vars={{ mxpassFiles }}>
     (function () {

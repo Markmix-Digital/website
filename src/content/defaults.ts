@@ -1,3 +1,4 @@
+import { PDF_SUITE_CATEGORIES, PDF_SUITE_FEATURED, PDF_SUITE_TOOLS } from './pdfsuite-tools';
 // Built-in content for every editable part of the site.
 // The dashboard saves changes to Supabase (mm_settings); anything not saved there falls back to these values.
 
@@ -251,7 +252,26 @@ export interface DonateSettings {
   ways: string[];
   /** Adds a "Donate" link to the footer while donations are on. */
   footerLink: boolean;
+  /** Adds a red "Donate" button to the header on every page while donations are on. */
+  headerButton: boolean;
   metaDescription: string;
+}
+/** Markmix PDF Suite's landing page (markmixpdf.vercel.app), controlled from Dashboard → PDF Suite. */
+export interface PdfSuiteSettings {
+  hero: { title: string; accent: string; text: string; searchPlaceholder: string };
+  announcement: { show: boolean; text: string; linkLabel: string; href: string; tone: string };
+  trust: string[];
+  featuredTitle: string;
+  featuredBadge: string;
+  allToolsTitle: string;
+  support: { show: boolean; title: string; text: string; button: string; href: string; onResults: boolean; inHeader: boolean };
+  seo: { title: string; description: string };
+}
+/** PDF Suite tools: order, names, which show, badges, and the featured row. */
+export interface PdfSuiteToolsSettings {
+  featured: { slug: string }[];
+  categories: { id: string; name: string; show: boolean }[];
+  tools: { slug: string; name: string; short: string; category: string; show: boolean; available: boolean; badge: string; note: string }[];
 }
 export interface ToolsSettings { page: PageControl; title: string; intro: string; badge: string; metaDescription: string; note: string; noteButton: Link; items: Tool[] }
 
@@ -286,12 +306,14 @@ export interface SiteContent {
   tools: ToolsSettings;
   donate: DonateSettings;
   payments: PaymentsSettings;
+  pdfsuite: PdfSuiteSettings;
+  pdfsuite_tools: PdfSuiteToolsSettings;
   notfound: NotFoundSettings;
   testimonials: TestimonialsSettings;
   share: ShareSettings;
 }
 export type SettingsKey = keyof SiteContent;
-export const SETTINGS_KEYS: SettingsKey[] = ['site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials', 'share', 'donate', 'payments'];
+export const SETTINGS_KEYS: SettingsKey[] = ['site', 'theme', 'mail', 'home', 'services', 'pricing', 'process', 'about', 'faq', 'contact', 'work_page', 'case_study', 'tools', 'notfound', 'testimonials', 'share', 'donate', 'payments', 'pdfsuite', 'pdfsuite_tools'];
 /** Only the super admin can change these (they could break the whole site). Must match mm_core_key() in markmix.sql. */
 export const CORE_KEYS: SettingsKey[] = ['site', 'theme', 'mail'];
 
@@ -566,6 +588,7 @@ export const defaults: SiteContent = {
     note: 'No sign-up, no ads, nothing uploaded. Need a tool like this for your business? We can build it.',
     noteButton: { label: 'Talk to us', href: '/contact?type=Web%20app%20%2F%20tool' },
     items: [
+      { name: 'Markmix PDF Suite', href: 'https://markmixpdf.vercel.app', text: '34 free PDF, image and document tools: merge, compress, convert, sign, scan and more. Works offline, and your files never leave your device.', icon: '📄', tag: 'Documents' },
       { name: 'MXPass', href: '/tools/mxpass', text: 'A private, offline password manager. Works with KeePass files and keeps everything on your device.', icon: '🔐', tag: 'Security' },
       { name: 'QR Code Generator', href: '/tools/qr-code-generator', text: 'Clean QR codes for links, text, email and phone numbers. Download as PNG.', icon: '▦', tag: 'Create' },
       { name: 'File Converter', href: '/tools/file-converter', text: 'Convert images to PNG, JPG, WebP or AVIF, resize them and shrink file sizes.', icon: '⇄', tag: 'Images' },
@@ -575,6 +598,37 @@ export const defaults: SiteContent = {
     ],
   },
   payments: { mode: '' },
+  pdfsuite_tools: {
+    featured: PDF_SUITE_FEATURED.map((slug) => ({ slug })),
+    categories: PDF_SUITE_CATEGORIES.map(([id, name]) => ({ id, name, show: true })),
+    tools: PDF_SUITE_TOOLS.map((t) => ({ ...t, show: true, available: true, badge: '', note: '' })),
+  },
+  pdfsuite: {
+    hero: {
+      title: 'Every PDF tool you need.',
+      accent: 'Free.',
+      text: '{count} tools to merge, compress, convert, edit, sign and scan PDFs — plus image tools and a word processor. Everything runs in your browser.',
+      searchPlaceholder: 'What do you want to do? e.g. compress, sign, passport…',
+    },
+    announcement: { show: false, text: '', linkLabel: '', href: '', tone: 'info' },
+    trust: ['100% free', 'No sign-up', 'Your files never leave your device', 'Open source'],
+    featuredTitle: 'Featured',
+    featuredBadge: 'MARKMIX ORIGINAL',
+    allToolsTitle: 'All tools',
+    support: {
+      show: true,
+      title: 'Keep these tools free',
+      text: 'No ads, no sign-up, no limits. If Markmix PDF Suite saved you time, a small donation helps pay for hosting and new tools.',
+      button: 'Donate',
+      href: 'https://markmix-digital.vercel.app/donate?project=markmix-pdf-suite',
+      onResults: true,
+      inHeader: true,
+    },
+    seo: {
+      title: 'Markmix PDF Suite — Free PDF, image & document tools',
+      description: '{count} free tools to merge, compress, convert, edit, sign and scan PDFs, enhance images and write documents. Your files never leave your device.',
+    },
+  },
   donate: {
     page: page('Support Markmix', ['projects', 'totals', 'wall', 'ways']),
     enabled: true,
@@ -598,6 +652,7 @@ export const defaults: SiteContent = {
       'Hire Markmix Digital for your website, app or business system.',
     ],
     footerLink: true,
+    headerButton: true,
     metaDescription: 'Support Markmix Digital’s free projects, including Markmix PDF Suite and MXPass. Donate with mobile money or card, securely through Paystack.',
   },
   share: {
