@@ -141,7 +141,7 @@ const ago = (iso: string) => {
 </Layout>
 
 <script>
-  import { openPaystack, warmPaystack } from '../lib/paystack-popup';
+  import { openPaystack, warmPaystack, warmWhenIdle, showOpening, hideOpening } from '../lib/paystack-popup';
 
   const form = document.querySelector<HTMLFormElement>('form[data-donate]');
   if (form) {
@@ -159,7 +159,8 @@ const ago = (iso: string) => {
     };
     chips.forEach((c) => c.addEventListener('click', () => { amountInput.value = c.dataset.amount!; sync(); warmPaystack(); }));
     amountInput.addEventListener('input', sync);
-    // Start loading Paystack as soon as the visitor shows interest, so the popup opens instantly.
+    // Get Paystack ready while the visitor reads and fills in the form, so the popup opens fast.
+    warmWhenIdle();
     form.addEventListener('focusin', warmPaystack, { once: true });
     form.addEventListener('pointerdown', warmPaystack, { once: true });
     sync();
@@ -172,6 +173,13 @@ const ago = (iso: string) => {
       t.hidden = false; t.focus(); t.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
+    const back = new URLSearchParams(location.search).get('reference') || new URLSearchParams(location.search).get('trxref');
+    if (back && !form.hidden) {
+      say('Confirming your donation with Paystack…');
+      fetch('/api/donate/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reference: back }) })
+        .then((r) => r.json()).then((v) => { if (v.status === 'paid') showThanks(back); else say(''); }).catch(() => say(''));
+    }
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const a = amount();
@@ -179,6 +187,7 @@ const ago = (iso: string) => {
       if (!form.reportValidity()) return;
       const label = btn.textContent;
       btn.disabled = true; btn.textContent = 'Opening secure payment…'; say('');
+      showOpening();
       try {
         const fd = new FormData(form);
         const body = Object.fromEntries(fd.entries());
@@ -192,7 +201,7 @@ const ago = (iso: string) => {
           result = await openPaystack(data.accessCode);
         } catch {
           // The popup couldn't open (blocked script or old browser): use Paystack's page instead.
-          if (data.url) { location.href = data.url; return; }
+          if (data.url) { showOpening('Taking you to Paystack…'); location.href = data.url; return; }
           throw new Error('The payment window couldn’t open. Please try again.');
         }
         if (result.status === 'cancel') { say('Payment cancelled. You can try again any time.'); return; }
@@ -207,6 +216,7 @@ const ago = (iso: string) => {
         }
         say('We’re still waiting for Paystack to confirm. If money left your account, you’ll get a receipt by email shortly.');
       } catch (err) {
+        hideOpening();
         say((err as Error).message, true);
       } finally {
         btn.disabled = false;

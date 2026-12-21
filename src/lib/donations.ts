@@ -38,25 +38,28 @@ export async function startDonation(input: Record<string, unknown>) {
 
   const db = serviceClient();
   if (!db) throw new DonateError('Donations aren’t available right now.');
-  const { data: row, error } = await db.from('mm_donations')
-    .insert({ project: project.slug, name, email, message, anonymous, amount_minor: amount, currency: 'GHS' })
-    .select('id, reference').single();
-  if (error || !row) throw new Error(error?.message || 'could not save donation');
-
-  const tx = await paystackCall('/transaction/initialize', {
-    method: 'POST',
-    body: JSON.stringify({
-      email,
-      amount,
-      currency: 'GHS',
-      reference: row.reference,
-      callback_url: `${siteBase()}/donate?reference=${row.reference}`,
-      metadata: {
-        kind: 'donation', donation_id: row.id, project: project.slug,
-        custom_fields: [{ display_name: 'Donation to', variable_name: 'project', value: project.name.slice(0, 100) }],
-      },
+  // Make the id and reference here, so saving the donation and asking Paystack happen at the same time.
+  const id = crypto.randomUUID();
+  const reference = `MMD-${crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
+  const [saved, tx] = await Promise.all([
+    db.from('mm_donations').insert({ id, reference, project: project.slug, name, email, message, anonymous, amount_minor: amount, currency: 'GHS' }),
+    paystackCall('/transaction/initialize', {
+      method: 'POST',
+      body: JSON.stringify({
+        email,
+        amount,
+        currency: 'GHS',
+        reference,
+        callback_url: `${siteBase()}/donate?reference=${reference}`,
+        metadata: {
+          kind: 'donation', donation_id: id, project: project.slug,
+          custom_fields: [{ display_name: 'Donation to', variable_name: 'project', value: project.name.slice(0, 100) }],
+        },
+      }),
     }),
-  });
+  ]);
+  if (saved.error) throw new Error(saved.error.message || 'could not save donation');
+  const row = { reference };
   return { accessCode: tx.access_code as string, reference: row.reference as string, url: tx.authorization_url as string };
 }
 

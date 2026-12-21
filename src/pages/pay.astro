@@ -62,7 +62,7 @@ const errors: Record<string, string> = {
   </section>
 </Layout>
 <script>
-  import { openPaystack, warmPaystack } from '../lib/paystack-popup';
+  import { openPaystack, warmPaystack, showOpening, hideOpening } from '../lib/paystack-popup';
   // Pay in Paystack's popup without leaving this page. If the popup can't open, the form still
   // works the old way (Paystack's own checkout page).
   const form = document.querySelector<HTMLFormElement>('form[data-pay]');
@@ -75,6 +75,7 @@ const errors: Record<string, string> = {
       e.preventDefault();
       const label = btn.textContent;
       btn.disabled = true; btn.textContent = 'Opening secure payment…';
+      showOpening();
       try {
         const res = await fetch('/api/pay/start', { method: 'POST', headers: { 'x-pay-inline': '1' }, body: new FormData(form) });
         const data = await res.json().catch(() => ({}));
@@ -87,6 +88,7 @@ const errors: Record<string, string> = {
         }
         note.textContent = 'Payment cancelled. You can try again any time.';
       } catch {
+        showOpening('Taking you to Paystack…');
         form.submit(); // fall back to Paystack's checkout page
         return;
       }
