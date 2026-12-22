@@ -162,6 +162,10 @@ p { text-wrap: pretty; }
   }
   .nav-links .nav-cta a::after { color: inherit; }
   html.menu-open, html.menu-open body { overflow: hidden; }
+  /* Stopping the page from scrolling also unpins the sticky header on phones, so after scrolling
+     down the header (and its close button) went off screen while the menu was open. Pin it to
+     the top of the screen while the menu is open. */
+  html.menu-open .site-nav { position: fixed; top: 0; left: 0; right: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .nav-links { transition: none !important; } }
 @media (min-width: 861px) { .nav-links .nav-cta { display: none; } }

@@ -245,11 +245,17 @@ const speculation = {
         }));
         const nav = document.querySelector<HTMLElement>('.site-nav');
         const menu = document.querySelector<HTMLButtonElement>('[data-menu]');
+        // Where you were on the page: stopping the page from scrolling while the menu is open can move
+        // it on phones, so closing the menu puts you back exactly where you were.
+        let menuY = 0;
         const setMenu = (open: boolean) => {
+          const wasOpen = root.classList.contains('menu-open');
+          if (open && !wasOpen) menuY = window.scrollY;
           nav?.setAttribute('data-open', String(open));
           menu?.setAttribute('aria-expanded', String(open));
           menu?.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
           root.classList.toggle('menu-open', open);
+          if (!open && wasOpen && Math.abs(window.scrollY - menuY) > 1) window.scrollTo({ top: menuY, behavior: 'instant' as ScrollBehavior });
         };
         menu?.addEventListener('click', () => setMenu(nav?.getAttribute('data-open') !== 'true'));
         // Close when a link is tapped, on Escape, and if the screen grows past the mobile layout.
