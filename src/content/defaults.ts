@@ -254,6 +254,8 @@ export interface DonateSettings {
   footerLink: boolean;
   /** Adds a red "Donate" button to the header on every page while donations are on. */
   headerButton: boolean;
+  /** One overall goal with a progress bar at the top of the Donate page. */
+  goal: { show: boolean; title: string; text: string; amount: string; period: string };
   metaDescription: string;
 }
 /** Markmix PDF Suite's landing page (markmixpdf.vercel.app), controlled from Dashboard → PDF Suite. */
@@ -653,6 +655,7 @@ export const defaults: SiteContent = {
     ],
     footerLink: true,
     headerButton: true,
+    goal: { show: false, title: 'Help us cover hosting for 2027', text: 'Hosting, domains and build tools keep every free Markmix project online.', amount: '1500', period: 'year' },
     metaDescription: 'Support Markmix Digital’s free projects, including Markmix PDF Suite and MXPass. Donate with mobile money or card, securely through Paystack.',
   },
   share: {

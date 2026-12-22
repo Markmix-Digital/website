@@ -337,6 +337,13 @@ export const donateSchema: Field[] = [
   { k: 'enabled', label: 'Accept donations', type: 'bool', help: 'Off = the Donate page says donations are paused and the footer link disappears. Needs a Paystack key in Vercel; switch test/live in Payments.' },
   { k: 'footerLink', label: 'Show a “Donate” link in the footer', type: 'bool' },
   { k: 'headerButton', label: 'Show a red “Donate” button in the header (every page)', type: 'bool' },
+  { k: 'goal', label: 'Overall goal (progress bar at the top)', type: 'group', open: true, help: 'Counts paid donations to every project. Test-mode payments are not counted.', fields: [
+    { k: 'show', label: 'Show the goal', type: 'bool' },
+    { k: 'title', label: 'Goal title', type: 'text', placeholder: 'Help us cover hosting for 2027' },
+    { k: 'text', label: 'Short line under it (optional)', type: 'text' },
+    { k: 'amount', label: 'Target in GH₵', type: 'text', placeholder: '1500' },
+    { k: 'period', label: 'Count donations from', type: 'select', options: [['year', 'The start of this year (resets every 1 January)'], ['month', 'The start of this month (resets every month)'], ['all', 'Ever (never resets)']] },
+  ] },
   { k: 'title', label: 'Heading', type: 'text' },
   { k: 'intro', label: 'Intro', type: 'textarea', rows: 3 },
   { k: 'amounts', label: 'Quick amounts (GH₵)', type: 'strings', help: 'One per line, e.g. 10, 20, 50. The third one is picked at the start. Visitors can also type their own amount.' },

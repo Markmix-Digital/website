@@ -116,11 +116,21 @@ export interface DonateStats {
   supporters: Record<string, number>;
   total: number;
   recent: { name: string; project: string; message: string; when: string }[];
+  /** Every paid donation's amount and date (for the overall goal). */
+  paid: { amount: number; at: string }[];
+}
+
+/** Money raised for the overall goal, counting from the start of this month or year (or ever). */
+export function raisedFor(stats: DonateStats | null, period: string, now = new Date()): { raised: number; count: number } {
+  if (!stats) return { raised: 0, count: 0 };
+  const from = period === 'month' ? new Date(now.getFullYear(), now.getMonth(), 1) : period === 'year' ? new Date(now.getFullYear(), 0, 1) : new Date(0);
+  const list = stats.paid.filter((d) => new Date(d.at) >= from);
+  return { raised: list.reduce((a, d) => a + d.amount, 0), count: list.length };
 }
 
 /** Totals per project and the latest supporters for the public page (names only, never emails or amounts per person). */
 export async function donateStats(): Promise<DonateStats> {
-  const out: DonateStats = { raised: {}, supporters: {}, total: 0, recent: [] };
+  const out: DonateStats = { raised: {}, supporters: {}, total: 0, recent: [], paid: [] };
   const db = serviceClient();
   if (!db) return out;
   const { data } = await db.from('mm_donations').select('project, name, message, anonymous, amount_minor, paid_at')
@@ -129,6 +139,7 @@ export async function donateStats(): Promise<DonateStats> {
     out.raised[d.project] = (out.raised[d.project] ?? 0) + Number(d.amount_minor);
     out.supporters[d.project] = (out.supporters[d.project] ?? 0) + 1;
     out.total += Number(d.amount_minor);
+    if (d.paid_at) out.paid.push({ amount: Number(d.amount_minor), at: d.paid_at });
     if (out.recent.length < 12) out.recent.push({ name: d.anonymous || !d.name ? 'A kind supporter' : d.name.split(' ').slice(0, 2).join(' '), project: d.project, message: d.anonymous ? '' : (d.message || ''), when: d.paid_at });
   }
   return out;
