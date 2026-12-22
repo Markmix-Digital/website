@@ -285,7 +285,7 @@ export interface ShareOverride {
 }
 /** Link previews (WhatsApp, LinkedIn, Facebook, X, Slack…): the look of the made-for-you images and per-page wording. */
 export interface ShareSettings {
-  /** Pictures in link previews: 'off' = text-only cards (title, text, address) unless a page turns its picture on; 'on' = every page shows one. */
+  /** Pictures in link previews: 'on' = every page shows its card (default); 'off' = text-only (title, text, address) unless a page turns its picture on. */
   pictures: 'off' | 'on';
   /** The made-for-you images. */
   card: { showLogo: boolean; background: string; accent: string; footerLeft: string; footerRight: string };
@@ -659,7 +659,7 @@ export const defaults: SiteContent = {
     metaDescription: 'Support Markmix Digital’s free projects, including Markmix PDF Suite and MXPass. Donate with mobile money or card, securely through Paystack.',
   },
   share: {
-    pictures: 'off',
+    pictures: 'on',
     card: { showLogo: true, background: '', accent: '', footerLeft: '', footerRight: '' },
     pages: [],
   },
