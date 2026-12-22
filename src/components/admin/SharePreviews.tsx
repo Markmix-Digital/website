@@ -28,7 +28,7 @@ async function authed(url: string) {
 }
 
 const styleSchema: Field[] = [
-  { k: 'pictures', label: 'Pictures in link previews', type: 'select', options: [['off', 'Text only: no picture, unless a page turns its own on'], ['on', 'Show a picture on every page']], help: 'Text only shows the title, the short text and the address. Turn a picture on for any page under "Every page" (or choose one for it), any time.' },
+  { k: 'pictures', label: 'Pictures in link previews', type: 'select', options: [['on', 'Every page shows its card (recommended)'], ['off', 'Text only: no picture, unless a page turns its own on']], help: 'Text only shows just the title, the short text and the address, and checkers like LinkedIn\'s report "no image". Any page can still choose its own setting under "Every page".' },
   { k: 'card', label: 'Made-for-you images', type: 'group', open: true, help: 'The picture made for each page: your logo, the page title and a short label. A page can use its own picture instead (below, under Every page). One picture for every page is set in Site & footer.', fields: [
     { k: 'showLogo', label: 'Show the logo (top left)', type: 'bool' },
     { k: 'background', label: 'Background picture (optional)', type: 'image', help: 'Darkened automatically so the words stay readable. Blank = plain dark background with a soft glow.' },
