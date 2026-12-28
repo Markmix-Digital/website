@@ -48,7 +48,7 @@ export default defineConfig({
 
   integrations: [
     preact(), // only used by the dashboards
-    vercelRoutes(), // /tools/mxpass → lordbismark.me; headers for the dashboard package used by ctrl.lordbismark.me
+    vercelRoutes(), // headers for the dashboard package used by ctrl.lordbismark.me; old MXPass files → mxpass.vercel.app
     dashboardHost(), // serves the dashboard on its own subdomain when DASHBOARD_HOST is set
     securityHeaders(), // last: security headers go in front of every other route
   ],

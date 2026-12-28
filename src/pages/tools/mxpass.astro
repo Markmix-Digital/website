@@ -1,0 +1,146 @@
+---
+// MXPass now lives only at https://mxpass.vercel.app.
+// This page stays at the old address for two reasons:
+//  - people with old links or bookmarks are sent on
+//  - browsers keep each website's storage separate, so vaults someone saved "on this device" while using
+//    MXPass here can only be read from this address. The script below lists them and lets the person
+//    download them (still encrypted, as normal .kdbx files) to open at mxpass.vercel.app.
+// Nothing is uploaded. public/tools/mxpass-sw.js removes the old offline copy of the app.
+import Layout from '../../layouts/Layout.astro';
+import '../../styles/tools.css';
+
+export const prerender = true;
+const NEW = 'https://mxpass.vercel.app';
+---
+
+<Layout title="MXPass has moved | Markmix Digital" description="MXPass, the private password manager by Markmix Digital, now lives at mxpass.vercel.app." noindex>
+  <div class="tool">
+    <header class="tool-head">
+      <h1>MXPass has <em>moved</em></h1>
+      <p>MXPass, the private password manager by Markmix Digital, now lives at its own address.</p>
+    </header>
+
+    <section class="panel moved">
+      <a class="btn btn-primary moved-go" href={NEW}>Open MXPass at mxpass.vercel.app →</a>
+      <p class="moved-note">Bookmark the new address. If you installed MXPass from here, install it again from there.</p>
+    </section>
+
+    <section class="panel moved" id="rescue" hidden>
+      <h2>Vaults saved in this browser</h2>
+      <p>You saved these vaults inside this browser while using MXPass here. Browsers keep each website's storage separate, so the new address can't see them. Download each one, then open it at mxpass.vercel.app with your usual master password.</p>
+      <p class="moved-note">The files stay encrypted, exactly as MXPass saved them. Nothing is uploaded.</p>
+      <ul id="rescue-list" class="rescue-list"></ul>
+      <p class="moved-note">After you've opened them at mxpass.vercel.app and saved them there, you can delete them here.</p>
+    </section>
+
+    <p class="moved-note" id="rescue-none" hidden>No MXPass vaults are saved in this browser for the old address, so there's nothing to move.</p>
+  </div>
+</Layout>
+
+<script>
+  // Lists what MXPass saved in this browser (IndexedDB "mxpass-device") and offers downloads.
+  type Rec = { id: string; name?: string; data?: ArrayBuffer | Blob; modified?: number; key?: string };
+  const $ = (id: string) => document.getElementById(id)!;
+
+  function openExisting(name: string): Promise<IDBDatabase | null> {
+    return new Promise((resolve) => {
+      let created = false;
+      const req = indexedDB.open(name);
+      // Never create an empty database here: if it doesn't exist, back out.
+      req.onupgradeneeded = () => { created = true; req.transaction?.abort(); };
+      req.onsuccess = () => resolve(created ? null : req.result);
+      req.onerror = () => resolve(null);
+    });
+  }
+  function all(db: IDBDatabase, store: string): Promise<Rec[]> {
+    return new Promise((resolve) => {
+      if (!db.objectStoreNames.contains(store)) return resolve([]);
+      const r = db.transaction(store, 'readonly').objectStore(store).getAll();
+      r.onsuccess = () => resolve((r.result as Rec[]) || []);
+      r.onerror = () => resolve([]);
+    });
+  }
+  function remove(db: IDBDatabase, store: string, key: string): Promise<void> {
+    return new Promise((resolve) => {
+      const t = db.transaction(store, 'readwrite');
+      t.objectStore(store).delete(key);
+      t.oncomplete = t.onerror = () => resolve();
+    });
+  }
+  const safeName = (n: string, ext: string) => {
+    const base = (n || 'vault').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'vault';
+    return base.toLowerCase().endsWith(ext) ? base : base + ext;
+  };
+  function download(rec: Rec, ext: string) {
+    const blob = rec.data instanceof Blob ? rec.data : new Blob([rec.data as ArrayBuffer], { type: 'application/octet-stream' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = safeName(rec.name || 'vault', ext);
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+  const size = (d?: ArrayBuffer | Blob) => {
+    const n = d instanceof Blob ? d.size : d?.byteLength || 0;
+    return n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`;
+  };
+
+  async function run() {
+    if (!('indexedDB' in window)) return;
+    const db = await openExisting('mxpass-device');
+    const files = db ? (await all(db, 'files')).filter((f) => f.data) : [];
+    const keys = db ? (await all(db, 'keyfiles')).filter((f) => f.data) : [];
+    if (!files.length && !keys.length) { $('rescue-none').hidden = false; return; }
+    const list = $('rescue-list');
+    const row = (rec: Rec, label: string, note: string, ext: string, store: string, key: string) => {
+      const li = document.createElement('li');
+      const info = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = label;
+      const small = document.createElement('small');
+      small.textContent = note;
+      info.append(strong, small);
+      const dl = document.createElement('button');
+      dl.type = 'button';
+      dl.className = 'btn btn-primary';
+      dl.textContent = 'Download';
+      dl.onclick = () => { download(rec, ext); dl.textContent = 'Downloaded ✓'; del.hidden = false; };
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn';
+      del.textContent = 'Delete from this browser';
+      del.hidden = true;
+      del.onclick = async () => {
+        if (!confirm(`Delete "${label}" from this browser? Only do this once you've opened your downloaded copy at mxpass.vercel.app.`)) return;
+        await remove(db!, store, key);
+        li.remove();
+      };
+      const actions = document.createElement('div');
+      actions.className = 'rescue-actions';
+      actions.append(dl, del);
+      li.append(info, actions);
+      list.append(li);
+    };
+    for (const f of files.sort((a, b) => (b.modified || 0) - (a.modified || 0))) {
+      const when = f.modified ? new Date(f.modified).toLocaleDateString() : '';
+      const kind = f.id.startsWith('cache:') ? 'Offline copy of a vault you opened' : 'Vault saved in this browser';
+      row(f, f.name || 'Vault', `${kind} · ${size(f.data)}${when ? ` · saved ${when}` : ''}`, '.kdbx', 'files', f.id);
+    }
+    for (const k of keys) row(k, k.name || 'Key file', 'Key file you asked MXPass to remember. You need it together with your master password.', '', 'keyfiles', k.key!);
+    $('rescue').hidden = false;
+  }
+  run();
+</script>
+
+<style is:global>
+  .moved { display: grid; gap: 0.75rem; }
+  .moved h2 { font-size: 1.15rem; margin: 0; }
+  .moved-go { justify-self: start; max-width: 100%; white-space: normal; text-align: center; }
+  .moved-note { opacity: 0.75; font-size: 0.92rem; margin: 0; }
+  .rescue-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+  .rescue-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.75rem 0.9rem; border: 1px solid var(--line, rgba(127,127,127,.25)); border-radius: 12px; }
+  .rescue-list li > div:first-child { display: grid; gap: 0.15rem; min-width: 0; overflow-wrap: anywhere; }
+  .rescue-list small { opacity: 0.7; }
+  .rescue-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+</style>
