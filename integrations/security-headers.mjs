@@ -3,7 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 // Security headers for every page of the Markmix Digital site: the first rule in Vercel's routing table.
 // (This integration is listed last in astro.config.mjs so nothing is put in front of it.) Checked with https://securityheaders.com.
 //
-// Left out: /tools/mxpass (MXPass has its own, stricter headers in mxpass.mjs) and /embed/ (the dashboard
+// Left out: /embed/ (the dashboard
 // package that ctrl.lordbismark.me loads as a script from another site).
 
 export function contentSecurityPolicy() {
@@ -41,8 +41,8 @@ export const SECURITY_HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
 };
 
-/** First routing rule: every path except MXPass, the dashboard package and dashboard previews. */
-export const securityRule = () => ({ src: '^/(?!tools/mxpass(?:/|$)|embed/|preview(?:/|$)).*$', headers: SECURITY_HEADERS, continue: true });
+/** First routing rule: every path except the dashboard package and dashboard previews. */
+export const securityRule = () => ({ src: '^/(?!embed/|preview(?:/|$)).*$', headers: SECURITY_HEADERS, continue: true });
 
 /**
  * Dashboard previews (/preview/…): the same headers, except they may be shown inside the dashboard's
