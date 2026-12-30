@@ -1,7 +1,7 @@
 ---
 import type { PricingSettings, Package } from '../../content/defaults';
 import { defaults } from '../../content/defaults';
-import { priceView, fmt, fill, type Group } from '../../lib/pricing';
+import { priceView, discountWording, fmt, fill, type Group } from '../../lib/pricing';
 interface Props { pricing: PricingSettings; heading?: boolean }
 const { pricing, heading = true } = Astro.props;
 const uid = Math.random().toString(36).slice(2, 8);
@@ -13,7 +13,11 @@ const o = { ...defaults.pricing.offers, ...(pricing.offers ?? {}) };
 const view = (p: Package, g: Group) => priceView(p, g, { ...pricing, offers: o });
 const disc = o.discount;
 const spots = parseInt(disc.spotsLeft, 10);
-const discText = fill(disc.text, { percent: disc.percent, spots: disc.spotsLeft });
+// Packages can have their own %: the banner shows while any package has a discount, and {percent} becomes
+// "up to 25" when they differ, so "{percent}% off" stays true.
+const percentWords = discountWording({ ...pricing, offers: o });
+const discFilled = fill(disc.text, { percent: percentWords, spots: disc.spotsLeft });
+const discText = discFilled.charAt(0).toUpperCase() + discFilled.slice(1);
 const depText = fill(o.deposit.text, { percent: o.deposit.percent });
 const instText = fill(o.instalments.text, { count: o.instalments.count });
 const terms = (o.terms ?? []).filter(Boolean);
@@ -28,7 +32,7 @@ const terms = (o.terms ?? []).filter(Boolean);
   {(o.launch.show || disc.show) && (
     <div class="offers">
       {o.launch.show && <p class="offer launch"><span class="tag">{o.launch.label}</span> {o.launch.text}</p>}
-      {disc.show && parseFloat(disc.percent) > 0 && (
+      {disc.show && percentWords !== '' && (
         <p class="offer disc"><span class="tag hot">{disc.label}</span> {discText}{Number.isFinite(spots) && spots > 0 && <strong class="spots"> {spots} {spots === 1 ? 'spot' : 'spots'} left.</strong>}</p>
       )}
     </div>

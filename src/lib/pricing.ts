@@ -23,11 +23,33 @@ export interface PriceView {
   depositPercent: number;
 }
 
+/** The founding-client discount for one package: its own % if set (0 = none), otherwise the main % when the
+ *  offer applies to its group. Nothing while the offer is switched off. */
+export function packageDiscount(p: Package, group: Group, pricing: PricingSettings): number {
+  const d = pricing.offers?.discount;
+  if (!d?.show) return 0;
+  const own = String(p.discount ?? '').trim();
+  if (own !== '') return pct(own);
+  return d.appliesTo === 'all' || d.appliesTo === group ? pct(d.percent) : 0;
+}
+
+/** The discounts packages get right now (zeros left out). */
+export function activeDiscounts(pricing: PricingSettings): number[] {
+  return [...(pricing.oneTime ?? []).map((p) => packageDiscount(p, 'one-time', pricing)), ...(pricing.monthly ?? []).map((p) => packageDiscount(p, 'monthly', pricing))].filter((n) => n > 0);
+}
+
+/** {percent} for the offer text: the one discount if every discounted package shares it, else "up to" the biggest. */
+export function discountWording(pricing: PricingSettings): string {
+  const all = activeDiscounts(pricing);
+  if (!all.length) return '';
+  const max = Math.max(...all);
+  return all.every((n) => n === max) ? String(max) : `up to ${max}`;
+}
+
 export function priceView(p: Package, group: Group, pricing: PricingSettings): PriceView {
   const o = pricing.offers;
   const base = priceNumber(p.price);
-  const d = o?.discount;
-  const discountPercent = d?.show && (d.appliesTo === 'all' || d.appliesTo === group) ? pct(d.percent) : 0;
+  const discountPercent = packageDiscount(p, group, pricing);
   const discounted = base && discountPercent ? Math.round(base * (1 - discountPercent / 100)) : null;
   const pay = discounted ?? base;
   const depositPercent = o?.deposit?.show ? pct(o.deposit.percent) : 0;
