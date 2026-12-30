@@ -70,12 +70,13 @@ export const servicesSchema: Field[] = [
 
 const pkg: Field[] = [
   { k: 'name', label: 'Package name', type: 'text' },
-  { k: 'price', label: 'Price (number only; blank = “Custom quote”)', type: 'text', placeholder: '3000', help: 'The full price. The founding-client discount and deposit are worked out from it automatically.' },
+  { k: 'price', label: 'Price (number only; blank = “Custom quote”)', type: 'text', placeholder: '3000', help: 'The full price. The founding-client discount (this package’s own % or the main one) and deposit are worked out from it automatically.' },
   { k: 'period', label: 'After the price (e.g. /month)', type: 'text' },
   { k: 'summary', label: 'One-line summary', type: 'text' },
   { k: 'details', label: 'Scope line under the price', type: 'text', placeholder: '1 page · 2 rounds of changes · about 1 week', help: 'Keep the scope clear: pages, rounds of changes, delivery time.' },
   { k: 'bonus', label: 'Highlighted extra (optional)', type: 'text', placeholder: '3 months of Care plan free', help: 'Good for bundling the Care plan with a website.' },
   { k: 'features', label: 'What’s included', type: 'strings' },
+  { k: 'discount', label: 'Founding-client discount for this package (%)', type: 'text', placeholder: 'Main %', help: 'Blank = the main percentage under Offers. A number (e.g. 10) = this package’s own discount. 0 = no discount on this package. Only applies while the offer is switched on.' },
   { k: 'instantPay', label: 'Let clients pay the deposit right after the contact form', type: 'bool', help: 'Only for fixed-price packages (e.g. Starter site). Others get a quote first; send their link from Leads.' },
   { k: 'featured', label: 'Highlight as “Most popular”', type: 'bool' },
 ];
@@ -97,11 +98,11 @@ export const pricingSchema: Field[] = [
     ] },
     { k: 'discount', label: 'Founding-client discount', type: 'group', fields: [
       { k: 'show', label: 'Offer the discount', type: 'bool' },
-      { k: 'percent', label: 'Discount (%)', type: 'text', placeholder: '20' },
-      { k: 'appliesTo', label: 'Applies to', type: 'select', options: [['one-time', 'One-time projects'], ['monthly', 'Monthly plans'], ['all', 'Everything']] },
+      { k: 'percent', label: 'Main discount (%)', type: 'text', placeholder: '20', help: 'Used by every package that has no discount of its own. Set a package’s own % in its settings above.' },
+      { k: 'appliesTo', label: 'Main discount applies to', type: 'select', options: [['one-time', 'One-time projects'], ['monthly', 'Monthly plans'], ['all', 'Everything']] },
       { k: 'spotsLeft', label: 'Spots left (blank = don’t show)', type: 'text', placeholder: '5', help: 'Lower it each time a founding client signs; switch the discount off at 0.' },
       { k: 'label', label: 'Badge', type: 'text', placeholder: 'Founding client offer' },
-      { k: 'text', label: 'Text ({percent} = the discount)', type: 'textarea', rows: 2, help: 'Say what you get in return, e.g. a testimonial and permission to show the project.' },
+      { k: 'text', label: 'Text ({percent} = the discount)', type: 'textarea', rows: 2, help: 'Say what you get in return, e.g. a testimonial and permission to show the project. If packages have different discounts, {percent} shows “up to” the biggest one, e.g. “up to 25% off”.' },
     ] },
     { k: 'deposit', label: 'Deposit', type: 'group', fields: [
       { k: 'show', label: 'Ask for a deposit on one-time projects', type: 'bool' },

@@ -13,6 +13,8 @@ export interface Package {
   bonus?: string;
   /** Let clients pay the deposit straight after sending the contact form (fixed-price packages only). */
   instantPay?: boolean;
+  /** This package's own founding-client discount in %: blank = the main percentage, 0 = no discount. */
+  discount?: string;
 }
 /** Launch prices, founding-client discount, deposit and instalments (Dashboard → Pricing). */
 export interface PricingOffers {
